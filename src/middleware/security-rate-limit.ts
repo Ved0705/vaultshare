@@ -15,3 +15,6 @@ const commonOptions = {
 
 export const passphraseRateLimiter = rateLimit({ ...commonOptions, limit: 5 });
 export const fileOperationRateLimiter = rateLimit({ ...commonOptions, limit: 30 });
+// Share creation can look readers up by email, so cap attempts to slow
+// down anyone trying to discover which email addresses are registered.
+export const shareCreationRateLimiter = rateLimit({ ...commonOptions, limit: 20 });

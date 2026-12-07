@@ -2,7 +2,9 @@
 import { z } from "zod";
 
 export const createShareSchema = z.object({
-    readerId: z.string().uuid(),
+    readerId: z.string().uuid().optional(),
+
+    readerEmail: z.string().trim().toLowerCase().email().max(320).optional(),
 
     permissions: z
         .array(z.enum(["READ", "WRITE"]))
@@ -18,4 +20,7 @@ export const createShareSchema = z.object({
     postOpenTtlSeconds: z.number().int().positive().nullable(),
 
     passphrase: z.string().min(12).max(128),
-}).strict();
+}).strict().refine(
+    (body) => (body.readerId === undefined) !== (body.readerEmail === undefined),
+    "Provide exactly one of readerId or readerEmail",
+);

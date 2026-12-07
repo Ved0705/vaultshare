@@ -103,7 +103,7 @@ export const api = {
     request<WriteRequestDetail>(`/vaults/${vaultId}/write-requests/${requestId}`),
   reviewWriteRequest: (vaultId: string, requestId: string, decision: "APPROVE" | "REJECT") =>
     request<{ requestId: string; status: string; derivedVault?: { id: string; name: string }; reviewedAt: string }>(`/vaults/${vaultId}/write-requests/${requestId}/review`, { method: "POST", body: JSON.stringify({ decision }) }),
-  createShare: (vaultId: string, input: { readerId: string; permissions: ("READ" | "WRITE")[]; maxAccessCount: number; postOpenTtlSeconds: number | null; passphrase: string }) =>
+  createShare: (vaultId: string, input: ({ readerId: string; readerEmail?: never } | { readerEmail: string; readerId?: never }) & { permissions: ("READ" | "WRITE")[]; maxAccessCount: number; postOpenTtlSeconds: number | null; passphrase: string }) =>
     request<ShareResult>(`/vaults/${vaultId}/shares`, { method: "POST", body: JSON.stringify(input) }),
   listVaultShares: (vaultId: string) =>
     request<VaultShare[]>(`/vaults/${vaultId}/shares`),

@@ -1,6 +1,6 @@
 
 import argon2 from "argon2";
-import { and, eq, isNull, isNotNull, lte } from "drizzle-orm";
+import { and, eq, isNull, isNotNull, lte, sql } from "drizzle-orm";
 
 import { db } from "../../db/client.js";
 import { users } from "../../db/schema/users.js";
@@ -15,7 +15,8 @@ import { generateShareId } from "./share-id.js";
 interface CreateShareInput {
     vaultId: string;
     ownerId: string;
-    readerId: string;
+    /** Identify the reader by account ID or by email address. */
+    reader: { id: string } | { email: string };
     permissions: ("READ" | "WRITE")[];
     maxAccessCount: number;
     postOpenTtlSeconds: number | null;
@@ -23,7 +24,7 @@ interface CreateShareInput {
 }
 
 export async function createShareService(input: CreateShareInput) {
-    if (input.ownerId === input.readerId) {
+    if ("id" in input.reader && input.ownerId === input.reader.id) {
         throw new AppError(
             400,
             "INVALID_READER",
@@ -72,17 +73,40 @@ export async function createShareService(input: CreateShareInput) {
         }
 
         // 2. Verify the reader exists and has a verified email.
-        const [reader] = await tx
+        const byEmail = "email" in input.reader;
+        const candidates = await tx
             .select()
             .from(users)
-            .where(eq(users.id, input.readerId))
-            .limit(1);
+            .where(
+                "email" in input.reader
+                    ? sql`lower(${users.email}) = ${input.reader.email.toLowerCase()}`
+                    : eq(users.id, input.reader.id),
+            )
+            .limit(2);
+        const reader = candidates.length === 1 ? candidates[0] : undefined;
 
         if (!reader || !reader.emailVerified || reader.status !== "ACTIVE") {
+            // When the owner searched by email, use one generic error for
+            // every failure so the response never reveals whether an email
+            // address belongs to a registered account.
+            throw byEmail
+                ? new AppError(
+                    404,
+                    "READER_UNAVAILABLE",
+                    "This vault can't be shared with that email address.",
+                )
+                : new AppError(
+                    404,
+                    "READER_NOT_FOUND",
+                    "Verified reader account not found",
+                );
+        }
+
+        if (reader.id === input.ownerId) {
             throw new AppError(
-                404,
-                "READER_NOT_FOUND",
-                "Verified reader account not found",
+                400,
+                "INVALID_READER",
+                "You cannot share a vault with yourself",
             );
         }
 
