@@ -11,6 +11,7 @@ import { shares } from "../../db/schema/shares.js";
 import { accessRequests } from "../../db/schema/access-requests.js";
 import { writeRequests } from "../../db/schema/write-requests.js";
 import { vaultLineage } from "../../db/schema/vault-lineage.js";
+import { notifications } from "../../db/schema/notifications.js";
 
 export async function markAccountDeletionPending(
     userId: string,
@@ -339,6 +340,11 @@ export async function finalizeAccountDeletion(
             .update(writeRequests)
             .set({ reviewedBy: null })
             .where(eq(writeRequests.reviewedBy, userId));
+
+        // The in-app inbox is personal history; it goes with the account.
+        await tx
+            .delete(notifications)
+            .where(eq(notifications.userId, userId));
 
         // Retain a minimal tombstone to prevent identity re-provisioning.
         await tx

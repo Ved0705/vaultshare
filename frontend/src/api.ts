@@ -123,6 +123,15 @@ export type OwnerRenewalRequest = MyRenewalRequest & {
     postOpenExpiresAt: string | null;
   };
 };
+export type InboxNotification = {
+  id: string;
+  eventType: string;
+  title: string;
+  body: string;
+  audience: "owner" | "reader";
+  createdAt: string;
+  readAt: string | null;
+};
 export type OwnerWriteRequest = {
   id: string;
   shareId: string;
@@ -377,6 +386,20 @@ export const api = {
       `/vaults/${vaultId}/renewal-requests/${requestId}/review`,
       { method: "PATCH", body: JSON.stringify({ decision, responseMessage }) },
     ),
+  listNotifications: (limit = 20, offset = 0, unreadOnly = false) =>
+    request<{
+      notifications: InboxNotification[];
+      unreadCount: number;
+      limit: number;
+      offset: number;
+    }>(`/notifications?limit=${limit}&offset=${offset}&unreadOnly=${unreadOnly}`),
+  unreadNotificationCount: () => request<{ unreadCount: number }>("/notifications/unread-count"),
+  markNotificationRead: (id: string) =>
+    request<{ id: string; unreadCount: number }>(`/notifications/${id}/read`, { method: "PATCH" }),
+  markAllNotificationsRead: () =>
+    request<{ markedCount: number; unreadCount: number }>("/notifications/read-all", {
+      method: "PATCH",
+    }),
   listAudit: () =>
     request<{ events: AuditEvent[]; limit: number; offset: number }>(
       "/audit-events?limit=25&offset=0",

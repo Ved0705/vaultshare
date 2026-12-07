@@ -38,6 +38,7 @@
     "share-passphrase:test": "tsx tests/share-passphrase.integration-test.ts",
     "share-by-email:test": "tsx tests/share-by-email.integration-test.ts",
     "renewal-requests:test": "tsx tests/renewal-request.integration-test.ts",
+    "notification-inbox:test": "tsx tests/notification-inbox.integration-test.ts",
     "audit-history:test": "tsx tests/audit-history.integration-test.ts"
   },
   "keywords": [],

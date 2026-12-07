@@ -7,6 +7,10 @@ vi.mock("../api", async (importOriginal) => ({
   ApiError: (await importOriginal<typeof import("../api")>()).ApiError,
   api: {
     listMyRenewalRequests: vi.fn(),
+    listNotifications: vi.fn(),
+    unreadNotificationCount: vi.fn(),
+    markNotificationRead: vi.fn(),
+    markAllNotificationsRead: vi.fn(),
     createRenewalRequest: vi.fn(),
     cancelRenewalRequest: vi.fn(),
     listOwnerRenewalRequests: vi.fn(),
@@ -45,6 +49,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocked.listMyAccessRequests.mockResolvedValue({ requests: [], limit: 50, offset: 0 });
   mocked.listMyRenewalRequests.mockResolvedValue({ requests: [], limit: 50, offset: 0 });
+  mocked.unreadNotificationCount.mockResolvedValue({ unreadCount: 0 });
 });
 
 describe("DialogProvider", () => {
@@ -297,5 +302,88 @@ describe("Renewal requests", () => {
       await screen.findByText(/approved: reader@example.com now has 2 more opens/i),
     ).toBeInTheDocument();
     expect(onChanged).toHaveBeenCalled();
+  });
+});
+
+describe("NotificationBell", () => {
+  const items = [
+    {
+      id: "n1",
+      eventType: "RENEWAL_REQUEST_CREATED",
+      title: "New renewal request",
+      body: "A reader asked for more opens or more time on one of your vaults.",
+      audience: "owner" as const,
+      createdAt: new Date().toISOString(),
+      readAt: null,
+    },
+    {
+      id: "n2",
+      eventType: "SHARE_CREATED",
+      title: "A vault was shared with you",
+      body: "Open it in the reader space.",
+      audience: "reader" as const,
+      createdAt: new Date(Date.now() - 2 * 3600_000).toISOString(),
+      readAt: null,
+    },
+  ];
+
+  it("shows the unread badge, opens the inbox and marks an item read on click", async () => {
+    const user = userEvent.setup();
+    const { default: NotificationBell } = await import("../components/NotificationBell");
+    mocked.unreadNotificationCount.mockResolvedValue({ unreadCount: 2 });
+    mocked.listNotifications.mockResolvedValue({
+      notifications: items,
+      unreadCount: 2,
+      limit: 20,
+      offset: 0,
+    });
+    mocked.markNotificationRead.mockResolvedValue({ id: "n2", unreadCount: 1 });
+    const onNavigate = vi.fn();
+    render(<NotificationBell onNavigate={onNavigate} />);
+
+    const bell = await screen.findByRole("button", { name: "Notifications, 2 unread" });
+    await user.click(bell);
+    expect(await screen.findByText("New renewal request")).toBeInTheDocument();
+    expect(screen.getByText("2h ago")).toBeInTheDocument();
+
+    await user.click(screen.getByText("A vault was shared with you"));
+    expect(mocked.markNotificationRead).toHaveBeenCalledWith("n2");
+    expect(onNavigate).toHaveBeenCalledWith("reader");
+    expect(
+      await screen.findByRole("button", { name: "Notifications, 1 unread" }),
+    ).toBeInTheDocument();
+  });
+
+  it("marks everything read", async () => {
+    const user = userEvent.setup();
+    const { default: NotificationBell } = await import("../components/NotificationBell");
+    mocked.unreadNotificationCount.mockResolvedValue({ unreadCount: 2 });
+    mocked.listNotifications.mockResolvedValue({
+      notifications: items,
+      unreadCount: 2,
+      limit: 20,
+      offset: 0,
+    });
+    mocked.markAllNotificationsRead.mockResolvedValue({ markedCount: 2, unreadCount: 0 });
+    render(<NotificationBell onNavigate={vi.fn()} />);
+
+    await user.click(await screen.findByRole("button", { name: "Notifications, 2 unread" }));
+    await user.click(await screen.findByRole("button", { name: /mark all read/i }));
+    expect(mocked.markAllNotificationsRead).toHaveBeenCalled();
+    expect(await screen.findByRole("button", { name: "Notifications" })).toBeInTheDocument();
+  });
+
+  it("says when there is nothing new", async () => {
+    const user = userEvent.setup();
+    const { default: NotificationBell } = await import("../components/NotificationBell");
+    mocked.listNotifications.mockResolvedValue({
+      notifications: [],
+      unreadCount: 0,
+      limit: 20,
+      offset: 0,
+    });
+    render(<NotificationBell onNavigate={vi.fn()} />);
+    await user.click(await screen.findByRole("button", { name: "Notifications" }));
+    expect(await screen.findByText("You're all caught up.")).toBeInTheDocument();
   });
 });

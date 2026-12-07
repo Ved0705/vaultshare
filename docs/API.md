@@ -211,6 +211,19 @@ Both fields are optional; `additionalAccesses` defaults to 1. Extensions are own
 
 When a reader consumes the final permitted open, the share transitions to `expired`. That reader's already-open session can still access shared files until its post-open TTL or the vault's overall TTL expires; no further opens are allowed.
 
+### Notification inbox
+
+Every event that is emailed is also stored in the recipient's in-app inbox (a database trigger on `notification_outbox` mirrors each row). Entries hold only the event type and timestamps; no vault names, file names or content.
+
+| Method | Path | Who | Purpose |
+|---|---|---|---|
+| GET | `/api/v1/notifications?limit=20&offset=0&unreadOnly=false` | Any user | List the caller's notifications, newest first, with `title`, `body`, `audience` and `unreadCount` |
+| GET | `/api/v1/notifications/unread-count` | Any user | `{ "unreadCount": 3 }` |
+| PATCH | `/api/v1/notifications/:id/read` | Any user | Mark one notification read (404 `NOTIFICATION_NOT_FOUND` if it isn't the caller's) |
+| PATCH | `/api/v1/notifications/read-all` | Any user | Mark all read; returns `markedCount` and `unreadCount` |
+
+Notifications are deleted with the account.
+
 ### Renewal requests
 
 Readers can ask the owner for more opens and/or more post-open time instead of contacting them outside VaultShare.

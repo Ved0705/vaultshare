@@ -111,6 +111,9 @@ jobs:
       - name: Renewal request integration
         run: npm run renewal-requests:test
 
+      - name: Notification inbox integration
+        run: npm run notification-inbox:test
+
       - name: Share access and notification integration
         run: npm run share-access:test
 

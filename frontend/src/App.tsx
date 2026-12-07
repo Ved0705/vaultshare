@@ -33,6 +33,7 @@ import VaultDetailModal from "./components/VaultDetailModal";
 import AuthScreen from "./components/AuthScreen";
 import CreateVaultModal from "./components/CreateVaultModal";
 import CreateFolderModal from "./components/CreateFolderModal";
+import NotificationBell from "./components/NotificationBell";
 
 type View = "vaults" | "folders" | "activity" | "reader";
 
@@ -298,6 +299,9 @@ export default function App() {
             <span className="secure-indicator">
               <span /> End-to-end protected
             </span>
+            <NotificationBell
+              onNavigate={(audience) => setView(audience === "reader" ? "reader" : "vaults")}
+            />
             <button className="help-button" title="Help">
               <CircleHelp size={17} />
             </button>

@@ -118,7 +118,7 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 | Do not include sensitive content in emails | Generic metadata-only templates; no vault content/name, filename, share code, passphrase or request message/response | Implemented |
 | Transactional notification enqueue and retry | Outbox write shares business transaction; worker retries up to five attempts and uses SKIP LOCKED | Implemented + Mailpit integration coverage |
 | Notification delivery runs separately from API | npm run notifications:worker | Implemented; operator must start it |
-| In-app/web notification inbox | No user-notification persistence, list, or read-state endpoint found; current outbox is email delivery only | Gap; UI delivery model requires frontend work |
+| In-app/web notification inbox | `notifications` table filled by a trigger on `notification_outbox`, so every emailed event also lands in the inbox; list, unread count, mark-read and mark-all-read endpoints; topbar bell in the frontend; removed on account deletion | Implemented + integration and UI tests |
 | Audit successful and denied API requests | Middleware records actor, sanitized route, method, resource UUID where available and status | Implemented |
 | User can view own audit history | GET /api/v1/audit-events with bounded pagination (added in this branch) | Implemented in this branch; CI pending |
 | Tamper-proof ledger / guaranteed synchronous audit writes | Audit persistence is asynchronous after response completion | Not guaranteed; do not claim tamper-proof or gap-free evidence |
@@ -151,7 +151,7 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 These items cannot honestly be marked complete from repository code alone:
 
 1. ~~**Reader renewal/additional-access requests**~~: implemented. Requests are allowed only while the reader's post-open window is still open, which keeps the permanent-expiry rule.
-2. **In-app/web notifications:** email outbox is implemented, but a persistent in-app inbox and frontend notification surface are not.
+2. ~~**In-app/web notifications**~~: implemented. The inbox mirrors every emailed event and is shown in a topbar bell.
 3. **Aggregate storage quotas:** approve per-account/per-vault limits and enforcement semantics.
 4. **Production KEK custody:** select a no-cost V1-compatible arrangement or explicitly defer production deployment; do not introduce paid KMS without approval.
 5. **Production email provider:** validate sender domain, deliverability, bounce handling and alerting. Mailpit is local test infrastructure only.
@@ -165,8 +165,8 @@ These items cannot honestly be marked complete from repository code alone:
 
 ## 12. Audit conclusion
 
-The backend now covers the main approved V1 workflows: encrypted vaults/files, Cognito-backed identity, per-vault sharing, access and WRITE requests, owner-controlled share extension/count renewal, derived-copy lineage, lifecycle destruction, account deletion, folder CRUD, metadata-only email notifications, audit capture/history, and configurable single-file upload size. Reader-submitted renewal requests are implemented; in-app notifications remain a gap.
+The backend now covers the main approved V1 workflows: encrypted vaults/files, Cognito-backed identity, per-vault sharing, access and WRITE requests, owner-controlled share extension/count renewal, derived-copy lineage, lifecycle destruction, account deletion, folder CRUD, metadata-only email notifications, audit capture/history, and configurable single-file upload size. Reader-submitted renewal requests and the in-app notification inbox are implemented.
 
 The Phase 13 branch adds the missing folder CRUD endpoints, generated passphrases, personal audit-history endpoint, configurable upload limit, OpenAPI contract, and updated compliance/release documentation. These changes remain subject to the branch's CI result and PR review.
 
-VaultShare is **not yet production-ready**. In-app notifications, aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, distributed rate limiting, frontend acceptance, and zero-cost deployment validation remain release gates.
+VaultShare is **not yet production-ready**. Aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, distributed rate limiting, frontend acceptance, and zero-cost deployment validation remain release gates.
