@@ -120,6 +120,9 @@ jobs:
       - name: Access request list integration
         run: npm run access-request-list:test
 
+      - name: Unique violation handling
+        run: npm run unique-violation:test
+
       - name: WRITE approval and revocation race integration
         run: npm run write-race:test
 
