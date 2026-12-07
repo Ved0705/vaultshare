@@ -38,6 +38,36 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/SuccessEnvelope' }
 
+  /healthz:
+    get:
+      tags: [Health]
+      security: []
+      summary: Liveness probe
+      responses:
+        '200':
+          description: API process is running.
+          content:
+            application/json:
+              example: { status: ok }
+
+  /readyz:
+    get:
+      tags: [Health]
+      security: []
+      summary: Readiness probe
+      description: Checks PostgreSQL connectivity and local storage reachability.
+      responses:
+        '200':
+          description: Database and storage are ready.
+          content:
+            application/json:
+              example: { status: ready, checks: { database: ok, storage: ok } }
+        '503':
+          description: A required dependency is unavailable. The body does not say which.
+          content:
+            application/json:
+              example: { status: not_ready }
+
   /api/v1/auth/me:
     get:
       tags: [Identity]

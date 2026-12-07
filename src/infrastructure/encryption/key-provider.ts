@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { lstatSync, readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { env } from "../../config/env.js";
 import { AwsKmsKeyProvider } from "./kms-key-provider.js";
 
@@ -98,14 +98,19 @@ function assertPrivateKeyFilePermissions(filePath: string): void {
     }
 
     if (process.platform === "win32") {
+        // Use the System32 binaries by full path: a bare name can resolve to Git's GNU
+        // whoami (or another tool) when Git's usr/bin is on PATH.
+        const system32 = join(process.env.SystemRoot ?? "C:\\Windows", "System32");
+        const powershellExe = join(system32, "WindowsPowerShell", "v1.0", "powershell.exe");
+        const whoamiExe = join(system32, "whoami.exe");
         const command = "$acl=Get-Acl -LiteralPath $env:VAULTSHARE_KEY_FILE_PATH; foreach($rule in $acl.Access){ $sid=$rule.IdentityReference.Translate([System.Security.Principal.SecurityIdentifier]).Value; [Console]::Out.WriteLine($sid + '|' + [int]$rule.FileSystemRights + '|' + $rule.AccessControlType) }";
-        const output = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", command], {
+        const output = execFileSync(powershellExe, ["-NoProfile", "-NonInteractive", "-Command", command], {
             encoding: "utf8", windowsHide: true,
             env: { ...process.env, VAULTSHARE_KEY_FILE_PATH: filePath },
             stdio: ["ignore", "pipe", "ignore"],
         });
         const allowedSids = new Set(["S-1-5-18", "S-1-5-32-544"]);
-        const currentUser = execFileSync("whoami.exe", ["/user", "/fo", "csv", "/nh"], {
+        const currentUser = execFileSync(whoamiExe, ["/user", "/fo", "csv", "/nh"], {
             encoding: "utf8", windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
         }).match(/\"(S-1-[0-9-]+)\"\s*$/m)?.[1];
         if (currentUser) allowedSids.add(currentUser);

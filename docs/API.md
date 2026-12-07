@@ -22,7 +22,8 @@ Vault routes, share-access routes, shared-file routes, and access-request routes
 
 `GET /api/v1/auth/me` and `POST /api/v1/auth/logout` require authentication.
 
-`GET /health` is public.
+`GET /health`, `/healthz`, and `/readyz` are public. `/healthz` is liveness only and returns `{ "status": "ok" }`. `/readyz` returns `200 { "status": "ready", "checks": { "database": "ok", "storage": "ok" } }`, or `503 { "status": "not_ready" }` if PostgreSQL doesn't answer within 3 seconds or the storage directory isn't readable and writable. The 503 body doesn't say which check failed; the server log does.
+Every response, including errors, has an `X-Request-ID` header (exposed to browsers through CORS). A client value of 1–128 characters from `A-Z a-z 0-9 . _ : -` is echoed; anything else is replaced with a generated UUID. The same value appears as `requestId` on the server's log lines for that request.
 
 Authentication does not automatically grant access to a vault. Application-level authorization and share restrictions are enforced separately.
 
@@ -49,6 +50,8 @@ Deletes the authenticated user's VaultShare account through the account-deletion
 | Method | Endpoint | Description | Authentication |
 |---|---|---|---|
 | GET | `/health` | API health check | Public |
+| GET | `/healthz` | Liveness probe | Public |
+| GET | `/readyz` | Database and storage readiness probe | Public |
 | GET | `/api/v1/auth/me` | Retrieve current authenticated user | Required |
 | POST | `/api/v1/auth/logout` | Revoke the presented access-token JTI for this application | Required |
 
