@@ -25,6 +25,7 @@
     "account-deletion:test": "tsx tests/account-deletion.integration-test.ts",
     "kek:rotate": "tsx src/infrastructure/encryption/rotate-kek.ts",
     "security:middleware:test": "tsx tests/security-middleware.integration-test.ts",
+    "rate-limit-store:test": "tsx tests/rate-limit-store.integration-test.ts",
     "share-access:test": "tsx tests/share-access.integration-test.ts",
     "folder-deletion:test": "tsx tests/folder-deletion.integration-test.ts",
     "audit:prune": "tsx src/modules/files/audit-retention.ts",

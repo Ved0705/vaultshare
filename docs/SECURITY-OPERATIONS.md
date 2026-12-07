@@ -14,7 +14,7 @@ Supervise npm run cleanup:worker. Monitor PENDING, PROCESSING, COMPLETED and FAI
 
 ## Rate limits
 
-Global and endpoint limiters currently use process-local memory. This is single-instance only. Multi-instance deployment requires a shared store. Authenticated file operations are limited to 30/15 minutes; share-open to 5/15 minutes. Shared-file listing/download and write-request creation are also limited.
+Global and endpoint limits default to process-local memory (`RATE_LIMIT_STORE=memory`). For multiple API instances, apply migration 0021 and set `RATE_LIMIT_STORE=postgres` to share counters through PostgreSQL. Global API requests are capped at 100/15 minutes; passphrase attempts at 5/15 minutes; file operations at 30/15 minutes; share creation at 20/15 minutes. Endpoint-specific counters are keyed by authenticated identity and IP, then hashed before persistence.
 
 ## Audit events
 

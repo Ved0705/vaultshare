@@ -13,6 +13,7 @@ const envSchema = z.object({
         .transform((value) => value.split(",").map((origin) => origin.trim()).filter(Boolean))
         .refine((origins) => origins.length > 0, "At least one CORS origin must be configured"),
     TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(10).default(0),
+    RATE_LIMIT_STORE: z.enum(["memory", "postgres"]).default("memory"),
     COGNITO_USERINFO_URL: z.string().url(),
     DATABASE_URL: z.string().url(),
     STORAGE_PATH: z.string().min(1),

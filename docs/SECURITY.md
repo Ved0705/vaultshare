@@ -216,7 +216,7 @@ The Pino logger redacts authorization and cookie headers, request URLs and share
 
 The Express application uses Helmet security headers, enables HSTS in production, and applies a configured CORS origin allowlist. Production startup fails closed unless CORS_ORIGINS is explicitly supplied and every configured origin uses HTTPS. The default development origin is http://localhost:5173.
 
-A global API rate limiter is applied to /api/v1 before body parsing. Authenticated share-open requests have an additional 5-per-15-minute identity-and-IP limit; file upload, download, and delete operations have an additional 30-per-15-minute identity-and-IP limit. The database-backed passphrase attempt counter remains scoped to each reader/share. TRUST_PROXY_HOPS defaults to 0 and must be set to the exact trusted proxy hop count only after deployment topology is known. Request payloads are validated using Zod; uploads use Multer and application-controlled paths.
+A global API rate limiter is applied to /api/v1 before body parsing. Authenticated share-open requests have an additional 5-per-15-minute identity-and-IP limit; file operations are limited to 30/15 minutes and share creation to 20/15 minutes. The passphrase-attempt counter remains scoped to each reader/share. `RATE_LIMIT_STORE=memory` is the single-instance default; setting it to `postgres` uses migration 0021 and shares counters across instances. Client keys are hashed before persistence. TRUST_PROXY_HOPS defaults to 0 and must be set to the exact trusted proxy hop count only after deployment topology is known. Request payloads are validated using Zod; uploads use Multer and application-controlled paths.
 
 Run `npm run security:middleware:test` to verify production HSTS/security headers, CORS allowlisting, global 429 behavior, and Pino secret redaction.
 
@@ -247,7 +247,7 @@ These controls reduce common input and application exposure risks but do not rep
 
 The following areas must not be treated as complete merely because the core encryption and lifecycle tests pass:
 
-- A shared/distributed rate-limit store is required before running multiple API instances; the current express-rate-limit memory store is process-local.
+- For multiple API instances, configure `RATE_LIMIT_STORE=postgres` and validate the database-backed counters and connection capacity; the default `memory` store remains process-local.
 - Audit events record authenticated API activity without request bodies or secrets; asynchronous persistence can still have gaps. A 365-day prune command is available in dry-run mode by default.
 - Production KMS/HSM-backed KEK storage, access policy, recovery, and compromise procedures.
 - Production backup retention and deletion guarantees. Local manual backup/restore guidance is in docs/BACKUP-RECOVERY.md; no automatic immutable backup service is configured.
@@ -257,7 +257,7 @@ The following areas must not be treated as complete merely because the core encr
 - API-response leakage tests for every sensitive failure path and complete two-identity IDOR coverage remain release gates.
 - Production deployment hardening and incident-response procedures.
 
-These are deployment- and operations-dependent release gates; repository code alone cannot complete them. A production KMS/HSM, shared rate-limit store, backup retention/deletion guarantees, monitoring, incident response, and external penetration test require infrastructure and decisions not present in this repository.
+These are deployment- and operations-dependent release gates; repository code alone cannot complete them. A production KMS/HSM, validated rate-limit deployment configuration, backup retention/deletion guarantees, monitoring, incident response, and external penetration test require infrastructure and decisions not present in this repository.
 
 ## 14. Security Testing
 

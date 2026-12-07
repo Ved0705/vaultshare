@@ -138,6 +138,9 @@ jobs:
       - name: Security middleware integration
         run: npm run security:middleware:test
 
+      - name: Shared rate-limit store integration
+        run: npm run rate-limit-store:test
+
       - name: Wait for local SMTP service
         run: timeout 30 bash -c 'until nc -z 127.0.0.1 1025; do sleep 1; done'
 

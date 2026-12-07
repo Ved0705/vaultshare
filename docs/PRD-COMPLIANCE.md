@@ -101,7 +101,7 @@ This is an engineering compliance audit, not a security certification or a claim
 | Global API rate limit | 100 requests per 15 minutes at /api/v1 | Implemented |
 | Additional passphrase-attempt rate limit | 5 per 15 minutes by identity and IP, plus database-backed attempt tracking | Implemented |
 | Additional file-operation rate limit | 30 per 15 minutes by identity and IP | Implemented |
-| Distributed rate-limit store for multiple API replicas | Current express-rate-limit default memory store is process-local | Partial / production scaling gate |
+| Distributed rate-limit store for multiple API replicas | `RATE_LIMIT_STORE=postgres` persists counters in PostgreSQL migration 0021; `memory` remains the default | Implemented + two-instance integration coverage |
 
 Per-vault file-count and byte limits are enforced in the upload service. A per-user aggregate quota is not implemented; its scope and treatment of derived copies and pending cleanup need an approved product policy.
 
@@ -156,7 +156,7 @@ These items cannot honestly be marked complete from repository code alone:
 4. **Production KEK custody:** select a no-cost V1-compatible arrangement or explicitly defer production deployment; do not introduce paid KMS without approval.
 5. **Production email provider:** validate sender domain, deliverability, bounce handling and alerting. Mailpit is local test infrastructure only.
 6. **Backup/restore drill:** perform a real isolated restore and record the result; choose retention and deletion propagation rules.
-7. **Distributed rate limiting:** required before horizontal API scaling; current in-memory counters are per process.
+7. **Distributed rate limiting:** configure `RATE_LIMIT_STORE=postgres` and validate database capacity before horizontal API scaling; `memory` remains process-local.
 8. **Monitoring and incident response:** configure operational alerting and response ownership.
 9. **External security review:** run independent penetration testing and dependency/security scanning before public production.
 10. **Frontend acceptance:** this repository is a backend API; browser UX cannot be accepted without the client application.
@@ -169,4 +169,4 @@ The backend now covers the main approved V1 workflows: encrypted vaults/files, C
 
 The Phase 13 branch adds the missing folder CRUD endpoints, generated passphrases, personal audit-history endpoint, configurable upload limit, OpenAPI contract, and updated compliance/release documentation. These changes remain subject to the branch's CI result and PR review.
 
-VaultShare is **not yet production-ready**. Aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, distributed rate limiting, frontend acceptance, and zero-cost deployment validation remain release gates.
+VaultShare is **not yet production-ready**. Aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, production rate-limit configuration validation, frontend acceptance, and zero-cost deployment validation remain release gates.

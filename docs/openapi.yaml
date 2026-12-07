@@ -6,7 +6,10 @@ info:
     Versioned REST API for encrypted temporary vault sharing. Authentication
     uses Cognito access tokens. Per-vault authorization is enforced by the API.
     This contract describes the registered backend routes; see docs/API.md for
-    lifecycle semantics and operational limitations.
+    lifecycle semantics and operational limitations. All /api/v1 endpoints have a
+    global rate limit and may return HTTP 429 RATE_LIMITED. Endpoint-specific
+    limits also apply to share opening, file operations, and share creation.
+    RATE_LIMIT_STORE selects process-local memory (default) or shared PostgreSQL.
 servers:
   - url: http://localhost:3000
     description: Local development
@@ -216,6 +219,7 @@ paths:
         '400': { $ref: '#/components/responses/BadRequest' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { description: An active share exists or access was exhausted. }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /api/v1/vaults/{id}/shares/revoke-all:
     patch:
@@ -423,7 +427,7 @@ paths:
         '200': { $ref: '#/components/responses/Success' }
         '401': { description: Invalid passphrase or authentication. }
         '410': { description: Share or vault access has expired. }
-        '429': { description: Passphrase attempt rate limit exceeded. }
+        '429': { $ref: '#/components/responses/RateLimited' }
 
   /api/v1/shares/{shareCode}/write-requests:
     post:
@@ -765,3 +769,16 @@ components:
       description: Missing or invalid Cognito access token.
     NotFound:
       description: Resource not found or not owned by caller.
+    RateLimited:
+      description: Global or endpoint-specific rate limit exceeded.
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              success: { type: boolean, const: false }
+              error:
+                type: object
+                properties:
+                  code: { type: string, const: RATE_LIMITED }
+                  message: { type: string }
