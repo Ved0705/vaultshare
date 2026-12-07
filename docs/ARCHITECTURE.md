@@ -315,7 +315,7 @@ This document describes the current backend architecture and implemented lifecyc
 
 It does not imply that every planned module is complete or that the application is production-ready.
 
-Account deletion, owner-scoped folder CRUD, global and endpoint-specific rate limits, owner-controlled share extension, audit capture/history, and notification delivery are implemented. Readers can request renewal (more opens and/or post-open time) while their window is still open; owners approve or reject, and approval reuses the share-extension rules. Every row written to the email outbox is also mirrored by a database trigger into the `notifications` table, which backs the in-app inbox (`/api/v1/notifications`) and the frontend bell. Per-vault file quotas are enforced at 100 active files and 100 MiB total active file bytes; a per-user quota of 500 MiB (`USER_STORAGE_QUOTA_BYTES`) applies across all of an owner's vaults.
+Account deletion, owner-scoped folder CRUD, global and endpoint-specific rate limits, owner-controlled share extension, audit capture/history, and notification delivery are implemented. Reader-submitted renewal/access-count request and owner-approval workflows remain unimplemented. In-app/web notification inbox functionality is also not implemented; the current notification worker sends email only. Per-vault file quotas are enforced at 100 active files and 100 MiB total active file bytes; a per-user quota of 500 MiB (`USER_STORAGE_QUOTA_BYTES`) applies across all of an owner's vaults.
 
 Physical cleanup jobs can reach a terminal `FAILED` state and require operational handling.
 
