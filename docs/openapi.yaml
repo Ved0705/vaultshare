@@ -239,6 +239,102 @@ paths:
       responses:
         '200': { $ref: '#/components/responses/Success' }
 
+  /api/v1/shares/{shareCode}/renewal-requests:
+    post:
+      tags: [Renewal requests]
+      summary: Ask the owner for more opens and/or post-open time
+      description: Allowed only while the reader's post-open window is still open. Requires the share passphrase.
+      parameters:
+        - name: shareCode
+          in: path
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [passphrase]
+              properties:
+                passphrase: { type: string, minLength: 1, maxLength: 128 }
+                additionalAccesses: { type: integer, minimum: 0, maximum: 1000, default: 0 }
+                extendPostOpenBySeconds: { type: integer, minimum: 1, maximum: 31536000 }
+                message: { type: string, maxLength: 500 }
+      responses:
+        '201': { $ref: '#/components/responses/Success' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { description: Incorrect share passphrase. }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: A renewal request is already pending, or the share can't be renewed this way. }
+        '410': { description: The reader's access has permanently ended. }
+
+  /api/v1/renewal-requests:
+    get:
+      tags: [Renewal requests]
+      summary: List the caller's own renewal requests
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+
+  /api/v1/renewal-requests/{requestId}/cancel:
+    patch:
+      tags: [Renewal requests]
+      summary: Cancel the caller's pending renewal request
+      parameters:
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/vaults/{id}/renewal-requests:
+    get:
+      tags: [Renewal requests]
+      summary: List renewal requests for an owned vault
+      parameters:
+        - $ref: '#/components/parameters/UuidPath'
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /api/v1/vaults/{id}/renewal-requests/{requestId}/review:
+    patch:
+      tags: [Renewal requests]
+      summary: Approve or reject a renewal request
+      description: Approval extends the share by the requested amounts and re-checks expiry at approval time.
+      parameters:
+        - $ref: '#/components/parameters/UuidPath'
+        - name: requestId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [decision]
+              properties:
+                decision: { type: string, enum: [APPROVE, REJECT] }
+                responseMessage: { type: string, maxLength: 500 }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Request was already reviewed. }
+        '410': { description: The reader's window expired; the request can only be rejected. }
+
   /api/v1/vaults/{id}/shares/{shareId}/extend:
     patch:
       tags: [Shares]

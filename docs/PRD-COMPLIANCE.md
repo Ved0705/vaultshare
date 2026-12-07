@@ -69,7 +69,7 @@ This is an engineering compliance audit, not a security certification or a claim
 | Only successful opens consume access count; failed passphrases do not | Share-open transaction and attempt tracking | Implemented + share-access tests |
 | Owner can extend exhausted access count while reader post-open window remains valid | PATCH /api/v1/vaults/:id/shares/:shareId/extend | Implemented |
 | Owner can extend post-open TTL, capped by overall TTL | Share extension service | Implemented |
-| Reader can submit renewal/additional-access request for owner approval | No request table, route, or review workflow found | Gap; post-open-expiry semantics must be reconciled with the locked permanent-expiry rule before implementation |
+| Reader can submit renewal/additional-access request for owner approval | `renewal_requests` table; reader create/list/cancel and owner list/review endpoints; approval reuses the owner extension rules; email notifications both ways. Policy (decided): requests only while the post-open window is still open, so the permanent-expiry rule is unchanged | Implemented + integration coverage |
 | Revoke one reader without affecting others | Individual share revocation | Implemented + isolation test |
 | Revoke all shares | Revoke-all endpoint | Implemented |
 
@@ -150,7 +150,7 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 
 These items cannot honestly be marked complete from repository code alone:
 
-1. **Reader renewal/additional-access requests:** reconcile the approved request workflow with the locked rule that post-open expiry permanently ends access; the repository currently implements owner-direct extension only.
+1. ~~**Reader renewal/additional-access requests**~~: implemented. Requests are allowed only while the reader's post-open window is still open, which keeps the permanent-expiry rule.
 2. **In-app/web notifications:** email outbox is implemented, but a persistent in-app inbox and frontend notification surface are not.
 3. **Aggregate storage quotas:** approve per-account/per-vault limits and enforcement semantics.
 4. **Production KEK custody:** select a no-cost V1-compatible arrangement or explicitly defer production deployment; do not introduce paid KMS without approval.
@@ -165,8 +165,8 @@ These items cannot honestly be marked complete from repository code alone:
 
 ## 12. Audit conclusion
 
-The backend now covers the main approved V1 workflows: encrypted vaults/files, Cognito-backed identity, per-vault sharing, access and WRITE requests, owner-controlled share extension/count renewal, derived-copy lineage, lifecycle destruction, account deletion, folder CRUD, metadata-only email notifications, audit capture/history, and configurable single-file upload size. Reader-submitted renewal requests and in-app notifications remain gaps.
+The backend now covers the main approved V1 workflows: encrypted vaults/files, Cognito-backed identity, per-vault sharing, access and WRITE requests, owner-controlled share extension/count renewal, derived-copy lineage, lifecycle destruction, account deletion, folder CRUD, metadata-only email notifications, audit capture/history, and configurable single-file upload size. Reader-submitted renewal requests are implemented; in-app notifications remain a gap.
 
 The Phase 13 branch adds the missing folder CRUD endpoints, generated passphrases, personal audit-history endpoint, configurable upload limit, OpenAPI contract, and updated compliance/release documentation. These changes remain subject to the branch's CI result and PR review.
 
-VaultShare is **not yet production-ready**. Reader-submitted renewal requests, in-app notifications, aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, distributed rate limiting, frontend acceptance, and zero-cost deployment validation remain release gates.
+VaultShare is **not yet production-ready**. In-app notifications, aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, distributed rate limiting, frontend acceptance, and zero-cost deployment validation remain release gates.

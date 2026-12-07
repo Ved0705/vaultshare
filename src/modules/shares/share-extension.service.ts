@@ -13,8 +13,19 @@ interface ExtendShareInput {
     extendPostOpenBySeconds?: number;
 }
 
+export type DbTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export async function extendShareAccessService(input: ExtendShareInput) {
-    return db.transaction(async (tx) => {
+    return db.transaction((tx) => extendShareInTransaction(tx, input));
+}
+
+/**
+ * Extends a share inside an existing transaction. Used directly by the owner
+ * "extend" endpoint and by approval of a reader's renewal request, so both
+ * paths apply exactly the same rules.
+ */
+export async function extendShareInTransaction(tx: DbTransaction, input: ExtendShareInput) {
+    {
         const now = new Date();
         const [vault] = await tx
             .select({
@@ -134,5 +145,5 @@ export async function extendShareAccessService(input: ExtendShareInput) {
             });
 
         return updated;
-    });
+    }
 }

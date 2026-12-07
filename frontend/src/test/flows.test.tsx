@@ -3,8 +3,14 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactElement } from "react";
 
-vi.mock("../api", () => ({
+vi.mock("../api", async (importOriginal) => ({
+  ApiError: (await importOriginal<typeof import("../api")>()).ApiError,
   api: {
+    listMyRenewalRequests: vi.fn(),
+    createRenewalRequest: vi.fn(),
+    cancelRenewalRequest: vi.fn(),
+    listOwnerRenewalRequests: vi.fn(),
+    reviewRenewalRequest: vi.fn(),
     listMyAccessRequests: vi.fn(),
     openShare: vi.fn(),
     createShare: vi.fn(),
@@ -25,7 +31,7 @@ vi.mock("../auth", () => ({
   confirmSignUp: vi.fn(),
 }));
 
-import { api } from "../api";
+import { api, ApiError } from "../api";
 import { getSession } from "../auth";
 import App from "../App";
 import ReaderWorkspace from "../components/ReaderWorkspace";
@@ -38,6 +44,7 @@ const withDialogs = (ui: ReactElement) => render(<DialogProvider>{ui}</DialogPro
 beforeEach(() => {
   vi.clearAllMocks();
   mocked.listMyAccessRequests.mockResolvedValue({ requests: [], limit: 50, offset: 0 });
+  mocked.listMyRenewalRequests.mockResolvedValue({ requests: [], limit: 50, offset: 0 });
 });
 
 describe("DialogProvider", () => {
@@ -216,5 +223,79 @@ describe("App: rename a folder", () => {
     expect(mocked.updateFolder).toHaveBeenCalledWith("f1", { name: "New name" });
     expect(await screen.findByText("Folder renamed.")).toBeInTheDocument();
     expect(await screen.findByRole("heading", { name: "New name" })).toBeInTheDocument();
+  });
+});
+
+describe("Renewal requests", () => {
+  it("pre-fills the renewal form when the reader is out of opens, and sends the request", async () => {
+    const user = userEvent.setup();
+    mocked.openShare.mockRejectedValue(
+      new ApiError("The access limit has been reached", 410, "ACCESS_LIMIT_REACHED"),
+    );
+    mocked.createRenewalRequest.mockResolvedValue({
+      request: { id: "r1", status: "PENDING", requestedAt: "2026-01-01T00:00:00Z" },
+    });
+    withDialogs(<ReaderWorkspace />);
+
+    await user.type(screen.getByPlaceholderText("Paste the 32-character share code"), "CODE9");
+    await user.type(screen.getByPlaceholderText("Enter the passphrase"), "pass-9");
+    await user.click(screen.getByRole("button", { name: /verify & open share/i }));
+
+    expect(await screen.findByText(/used all the opens for this share/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("Share code")).toHaveValue("CODE9");
+    expect(screen.getByPlaceholderText("Share passphrase")).toHaveValue("pass-9");
+
+    await user.clear(screen.getByLabelText("Extra opens"));
+    await user.type(screen.getByLabelText("Extra opens"), "3");
+    await user.selectOptions(screen.getByLabelText("Extra time"), "3600");
+    await user.click(screen.getByRole("button", { name: /send renewal request/i }));
+
+    expect(mocked.createRenewalRequest).toHaveBeenCalledWith("CODE9", {
+      passphrase: "pass-9",
+      additionalAccesses: 3,
+      extendPostOpenBySeconds: 3600,
+    });
+    expect(await screen.findByText(/renewal request sent/i)).toBeInTheDocument();
+  });
+
+  it("lets the owner approve a renewal request", async () => {
+    const user = userEvent.setup();
+    const { default: RenewalRequestQueue } = await import("../components/RenewalRequestQueue");
+    const pending = {
+      id: "rr1",
+      shareId: "s1",
+      vaultId: "v1",
+      additionalAccesses: 2,
+      extendPostOpenBySeconds: null,
+      message: "one more look",
+      status: "PENDING" as const,
+      requestedAt: "2026-01-01T00:00:00Z",
+      reviewedAt: null,
+      cancelledAt: null,
+      responseMessage: null,
+      readerId: "u2",
+      readerEmail: "reader@example.com",
+      share: {
+        status: "expired",
+        maxAccessCount: 1,
+        successfulOpenCount: 1,
+        postOpenExpiresAt: null,
+      },
+    };
+    mocked.listOwnerRenewalRequests
+      .mockResolvedValueOnce({ requests: [pending] })
+      .mockResolvedValue({ requests: [{ ...pending, status: "APPROVED" as const }] });
+    mocked.reviewRenewalRequest.mockResolvedValue({ request: { id: "rr1", status: "APPROVED" } });
+    const onChanged = vi.fn();
+    render(<RenewalRequestQueue vaultId="v1" onChanged={onChanged} />);
+
+    expect(await screen.findByText(/asks for 2 more opens/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Approve" }));
+
+    expect(mocked.reviewRenewalRequest).toHaveBeenCalledWith("v1", "rr1", "APPROVE", undefined);
+    expect(
+      await screen.findByText(/approved: reader@example.com now has 2 more opens/i),
+    ).toBeInTheDocument();
+    expect(onChanged).toHaveBeenCalled();
   });
 });

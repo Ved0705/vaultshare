@@ -5,6 +5,7 @@ import { requireProvisionedUser } from "../../middleware/require-provisioned-use
 import { reviewWriteRequestController } from "../shares/write-request-review.controller.js";
 import shareRevocationRoutes from "../shares/share-revocation.routes.js";
 import accessRequestOwnerRoutes from "../shares/access-request-owner.routes.js";
+import { ownerRenewalRequestRoutes } from "../shares/renewal-request.routes.js";
 import {revokeVaultController} from "./vault.controller.js";
 import {
     createVaultController,
@@ -23,6 +24,7 @@ const router = Router();
 // and a provisioned, verified database user.
 router.use(authenticate, requireProvisionedUser);
 router.use("/:id/access-requests", accessRequestOwnerRoutes);
+router.use("/:id/renewal-requests", ownerRenewalRequestRoutes);
 router.use("/:id/shares", shareRoutes);
 router.post("/", createVaultController);
 router.get("/", listVaultsController);

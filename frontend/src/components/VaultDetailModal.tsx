@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { X, FileText, Upload, Download, Trash2, Share2, Save } from "lucide-react";
 import { api, type Folder as VaultFolder, type Vault } from "../api";
 import ShareManagement from "../ShareManagement";
+import RenewalRequestQueue from "./RenewalRequestQueue";
 import { readableError, formatDate, ttlLabel } from "../lib/format";
 import ShareVaultModal from "./ShareVaultModal";
 
@@ -321,6 +322,10 @@ export default function VaultDetailModal({
             </section>
 
             <ShareManagement vaultId={vault.id} refreshKey={sharesRefreshKey} />
+            <RenewalRequestQueue
+              vaultId={vault.id}
+              onChanged={() => setSharesRefreshKey((value) => value + 1)}
+            />
             <section className="detail-section approval-section">
               <div className="section-heading-inline">
                 <h3>

@@ -99,6 +99,30 @@ export type MyAccessRequest = {
   cancelledAt: string | null;
   responseMessage: string | null;
 };
+export type RenewalRequestStatus = "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED";
+export type MyRenewalRequest = {
+  id: string;
+  shareId: string;
+  vaultId: string;
+  additionalAccesses: number;
+  extendPostOpenBySeconds: number | null;
+  message: string | null;
+  status: RenewalRequestStatus;
+  requestedAt: string;
+  reviewedAt: string | null;
+  cancelledAt: string | null;
+  responseMessage: string | null;
+};
+export type OwnerRenewalRequest = MyRenewalRequest & {
+  readerId: string;
+  readerEmail: string;
+  share: {
+    status: string;
+    maxAccessCount: number;
+    successfulOpenCount: number;
+    postOpenExpiresAt: string | null;
+  };
+};
 export type OwnerWriteRequest = {
   id: string;
   shareId: string;
@@ -116,6 +140,18 @@ export type WriteRequestDetail = {
   reviewedAt: string | null;
 };
 
+/** An error returned by the VaultShare API, carrying its HTTP status and error code. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const session = await getSession();
   const token = session?.getAccessToken().getJwtToken();
@@ -130,8 +166,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (response.status === 204) return undefined as T;
   const payload = await response.json().catch(() => null);
   if (!response.ok || payload?.success === false) {
-    throw new Error(
+    throw new ApiError(
       payload?.error?.message || payload?.message || `Request failed (${response.status})`,
+      response.status,
+      payload?.error?.code,
     );
   }
   return payload?.data as T;
@@ -305,6 +343,39 @@ export const api = {
   listMyAccessRequests: (limit = 50, offset = 0) =>
     request<{ requests: MyAccessRequest[]; limit: number; offset: number }>(
       `/access-requests?limit=${limit}&offset=${offset}`,
+    ),
+  createRenewalRequest: (
+    shareCode: string,
+    input: {
+      passphrase: string;
+      additionalAccesses: number;
+      extendPostOpenBySeconds?: number;
+      message?: string;
+    },
+  ) =>
+    request<{ request: { id: string; status: RenewalRequestStatus; requestedAt: string } }>(
+      `/shares/${encodeURIComponent(shareCode)}/renewal-requests`,
+      { method: "POST", body: JSON.stringify(input) },
+    ),
+  listMyRenewalRequests: (limit = 50, offset = 0) =>
+    request<{ requests: MyRenewalRequest[]; limit: number; offset: number }>(
+      `/renewal-requests?limit=${limit}&offset=${offset}`,
+    ),
+  cancelRenewalRequest: (requestId: string) =>
+    request<{ request: { id: string; status: string } }>(`/renewal-requests/${requestId}/cancel`, {
+      method: "PATCH",
+    }),
+  listOwnerRenewalRequests: (vaultId: string) =>
+    request<{ requests: OwnerRenewalRequest[] }>(`/vaults/${vaultId}/renewal-requests`),
+  reviewRenewalRequest: (
+    vaultId: string,
+    requestId: string,
+    decision: "APPROVE" | "REJECT",
+    responseMessage?: string,
+  ) =>
+    request<{ request: { id: string; status: string } }>(
+      `/vaults/${vaultId}/renewal-requests/${requestId}/review`,
+      { method: "PATCH", body: JSON.stringify({ decision, responseMessage }) },
     ),
   listAudit: () =>
     request<{ events: AuditEvent[]; limit: number; offset: number }>(

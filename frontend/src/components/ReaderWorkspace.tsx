@@ -1,7 +1,8 @@
 import { useDialog } from "./DialogProvider";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowRight, KeyRound, ShieldCheck, FileText, Download, Inbox } from "lucide-react";
-import { api } from "../api";
+import { api, ApiError } from "../api";
+import RenewalRequestPanel from "./RenewalRequestPanel";
 import { readableError, formatDate, expiryLabel } from "../lib/format";
 
 export default function ReaderWorkspace() {
@@ -17,6 +18,10 @@ export default function ReaderWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [renewalPrefill, setRenewalPrefill] = useState<{
+    shareCode: string;
+    passphrase: string;
+  } | null>(null);
   const [myRequests, setMyRequests] = useState<import("../api").MyAccessRequest[]>([]);
   const [requestsLoading, setRequestsLoading] = useState(true);
   const [cancellingId, setCancellingId] = useState("");
@@ -75,7 +80,15 @@ export default function ReaderWorkspace() {
       setOpened(result);
       setNotice("Share opened. Your access limits and expiry are enforced by the server.");
     } catch (err) {
-      setError(readableError(err));
+      if (err instanceof ApiError && err.code === "ACCESS_LIMIT_REACHED") {
+        // Pre-fill the renewal form so the reader can ask the owner for more opens.
+        setRenewalPrefill({ shareCode: shareCode.trim(), passphrase });
+        setError(
+          "You have used all the opens for this share. You can ask the owner for more below, while your access window is still open.",
+        );
+      } else {
+        setError(readableError(err));
+      }
     } finally {
       setBusy(false);
     }
@@ -291,6 +304,7 @@ export default function ReaderWorkspace() {
           </div>
         </section>
       </div>
+      <RenewalRequestPanel prefill={renewalPrefill} />
       {opened && (
         <section className="reader-opened">
           <div className="reader-opened-head">
