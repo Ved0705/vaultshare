@@ -25,6 +25,7 @@ export type ShareResult = { id: string; shareCode: string; vaultId: string; read
 export type OpenedShare = { shareId: string; shareCode: string; permissions: ("READ" | "WRITE")[]; successfulOpenCount: number; remainingAccesses: number; content?: string; canRequestWrite: boolean; postOpenExpiresAt: string | null; vaultExpiresAt: string | null };
 export type SharedVaultFile = { id: string; originalName: string; mimeType?: string; sizeBytes?: number; createdAt?: string };
 export type OwnerAccessRequest = { id: string; requesterId: string; requesterEmail: string; message: string | null; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; requestedAt: string; reviewedAt: string | null; responseMessage: string | null };
+export type MyAccessRequest = { id: string; vaultId: string; message: string | null; status: "PENDING" | "APPROVED" | "REJECTED" | "CANCELLED"; requestedAt: string; reviewedAt: string | null; cancelledAt: string | null; responseMessage: string | null };
 export type OwnerWriteRequest = { id: string; shareId: string; requestedBy: string; status: "PENDING" | "APPROVED" | "REJECTED"; requestedAt: string; reviewedAt: string | null };
 export type WriteRequestDetail = { id: string; status: string; requestedBy: string; proposedContent: string; requestedAt: string; reviewedAt: string | null };
 
@@ -119,6 +120,11 @@ export const api = {
   revokeVault: (id: string) => request<void>(`/vaults/${id}/revoke`, { method: "POST" }),
   listFolders: () => request<{ folders: Folder[] }>("/folders"),
   createFolder: (name: string) => request<Folder>("/folders", { method: "POST", body: JSON.stringify({ name }) }),
-  listAudit: () => request<{ events: AuditEvent[]; limit: number; offset: number }>("/audit-events?limit=25&offset=0"),
+  updateFolder: (id: string, input: { name: string }) =>
+    request<Folder>(`/folders/${id}`, { method: "PATCH", body: JSON.stringify(input) }),
+  deleteFolder: (id: string) => request<unknown>(`/folders/${id}`, { method: "DELETE" }),
+  listMyAccessRequests: (limit = 50, offset = 0) =>
+    request<{ requests: MyAccessRequest[]; limit: number; offset: number }>(`/access-requests?limit=${limit}&offset=${offset}`),
+  listAudit:() => request<{ events: AuditEvent[]; limit: number; offset: number }>("/audit-events?limit=25&offset=0"),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
 };

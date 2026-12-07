@@ -252,8 +252,15 @@ Base path: `/api/v1/access-requests`
 
 | Method | Endpoint | Description |
 |---|---|---|
+| GET | `/api/v1/access-requests` | List the caller's own access requests |
 | POST | `/api/v1/access-requests/vaults/:vaultId` | Request access to a vault |
 | PATCH | `/api/v1/access-requests/:requestId/cancel` | Cancel an access request |
+
+### List own access requests
+
+`GET /api/v1/access-requests?limit=50&offset=0`
+
+Returns only requests created by the caller, newest first. `limit` is 1-100 (default 50) and `offset` is 0 or greater. Each item contains `id`, `vaultId`, `message`, `status`, `requestedAt`, `reviewedAt`, `cancelledAt` and `responseMessage`. Vault names and other vault details are not returned, because the requester may not have access to the vault.
 
 ### Create access request
 
