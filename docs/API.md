@@ -170,7 +170,7 @@ Request body:
 
 ```json
 {
-  "readerId": "00000000-0000-4000-8000-000000000000",
+  "readerEmail": "reader@example.com",
   "permissions": ["READ"],
   "maxAccessCount": 5,
   "postOpenTtlSeconds": 3600,
@@ -180,11 +180,17 @@ Request body:
 
 Validation:
 
-- `readerId`: UUID.
+- Exactly one of `readerEmail` or `readerId`:
+  - `readerEmail`: email address of a verified, active VaultShare account. It is trimmed and matched case-insensitively.
+  - `readerId`: the reader's account UUID.
 - `permissions`: one or both of `READ` and `WRITE`, without duplicates.
 - `maxAccessCount`: integer from 1 to 1000.
 - `postOpenTtlSeconds`: positive integer or null.
 - `passphrase`: 12–128 characters.
+
+If `readerEmail` doesn't match a verified, active account, the API returns `404 READER_UNAVAILABLE` with the message "This vault can't be shared with that email address." The same response is used whether the email is unregistered, unverified or belongs to a deleted account, so it doesn't reveal which emails are registered. Sharing with your own email returns `400 INVALID_READER`.
+
+Share creation is rate-limited to 20 requests per user and IP address every 15 minutes.
 
 Individual share revocation affects the selected share and does not destroy the vault or its derived-vault lineage.
 

@@ -35,7 +35,9 @@ export async function createShareController(
         const share = await createShareService({
             vaultId: params.id,
             ownerId: getAuthenticatedUserId(req),
-            readerId: parsed.data.readerId,
+            reader: parsed.data.readerEmail !== undefined
+                ? { email: parsed.data.readerEmail }
+                : { id: parsed.data.readerId! },
             permissions: parsed.data.permissions,
             maxAccessCount: parsed.data.maxAccessCount,
             postOpenTtlSeconds: parsed.data.postOpenTtlSeconds,

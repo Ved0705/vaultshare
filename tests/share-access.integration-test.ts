@@ -60,7 +60,7 @@ async function createFixture(options?: {
     const share = await createShareService({
         vaultId,
         ownerId,
-        readerId,
+        reader: { id: readerId },
         permissions: ["WRITE"],
         maxAccessCount: options?.maxAccessCount ?? 5,
         postOpenTtlSeconds: options?.postOpenTtlSeconds ?? null,
@@ -345,7 +345,7 @@ async function run() {
                 createShareService({
                     vaultId: fixture.vaultId,
                     ownerId,
-                    readerId: fixture.readerId,
+                    reader: { id: fixture.readerId },
                     permissions: ["READ"],
                     maxAccessCount: 5,
                     postOpenTtlSeconds: 600,
@@ -407,7 +407,7 @@ async function run() {
                 createShareService({
                     vaultId: fixture.vaultId,
                     ownerId,
-                    readerId: fixture.readerId,
+                    reader: { id: fixture.readerId },
                     permissions: ["READ"],
                     maxAccessCount: 5,
                     postOpenTtlSeconds: 600,

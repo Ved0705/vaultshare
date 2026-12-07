@@ -34,6 +34,7 @@
     "access-request-notifications:test": "tsx tests/access-request-notification.integration-test.ts",
     "access-request-list:test": "tsx tests/access-request-list.integration-test.ts",
     "share-passphrase:test": "tsx tests/share-passphrase.integration-test.ts",
+    "share-by-email:test": "tsx tests/share-by-email.integration-test.ts",
     "audit-history:test": "tsx tests/audit-history.integration-test.ts"
   },
   "keywords": [],
