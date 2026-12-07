@@ -14,6 +14,7 @@ import { accessRequests } from "../src/db/schema/access-requests.js";
 import { writeRequests } from "../src/db/schema/write-requests.js";
 import { vaultLineage } from "../src/db/schema/vault-lineage.js";
 import { cleanupJobs } from "../src/db/schema/cleanup-jobs.js";
+import { notifications } from "../src/db/schema/notifications.js";
 
 import {
     markAccountDeletionPending,
@@ -314,8 +315,25 @@ async function run() {
             assert.equal(job.storageKey, expectedStorageKey);
         }
 
+        await db.insert(notifications).values([
+            { userId: deletingUserId, eventType: "SHARE_CREATED" },
+            { userId: otherOwnerId, eventType: "ACCESS_REQUEST_CREATED" },
+        ]);
+
         // Finalize relational deletion and retain the user tombstone.
         await finalizeAccountDeletion(deletingUserId);
+
+        assert.equal(
+            (await db.select().from(notifications).where(eq(notifications.userId, deletingUserId))).length,
+            0,
+            "the deleted account's inbox is purged",
+        );
+        assert.equal(
+            (await db.select().from(notifications).where(eq(notifications.userId, otherOwnerId))).length,
+            1,
+            "other users' inboxes are untouched",
+        );
+        console.log("PASS: account deletion purges only the deleted user's inbox");
 
         const [deletedUser] = await db
             .select()
@@ -456,6 +474,7 @@ async function run() {
 
         await db.delete(folders).where(eq(folders.id, folderId));
 
+        await db.delete(notifications).where(inArray(notifications.userId, [deletingUserId, otherOwnerId]));
         await db.delete(users).where(
             inArray(users.id, [deletingUserId, otherOwnerId]),
         );

@@ -1621,3 +1621,133 @@ button:disabled {
     sans-serif;
   margin: 4px 0 6px;
 }
+.notification-bell {
+  position: relative;
+}
+.bell-button {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+.bell-badge {
+  position: absolute;
+  top: -3px;
+  right: -6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: #b5deb5;
+  color: #17221a;
+  font-size: 9px;
+  font-weight: 800;
+  display: grid;
+  place-items: center;
+}
+.inbox-panel {
+  position: absolute;
+  right: 0;
+  top: 34px;
+  width: 340px;
+  max-height: 440px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #3a493d;
+  background: #172019;
+  border-radius: 11px;
+  box-shadow: 0 20px 60px #0009;
+  z-index: 20;
+}
+.inbox-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 12px 10px 15px;
+  border-bottom: 1px solid #2c382e;
+  font-size: 12px;
+}
+.inbox-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.text-link {
+  border: 0;
+  background: none;
+  color: #b8dfb8;
+  font-size: 10px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px;
+}
+.inbox-list {
+  overflow: auto;
+}
+.inbox-empty {
+  padding: 22px 15px;
+  text-align: center;
+}
+.inbox-error {
+  margin: 8px 12px;
+}
+.inbox-item {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  text-align: left;
+  border: 0;
+  border-bottom: 1px solid #222d25;
+  background: transparent;
+  color: #c5d0c6;
+  padding: 12px 15px;
+}
+.inbox-item:hover {
+  background: #1f2a22;
+}
+.inbox-item:last-child {
+  border-bottom: 0;
+}
+.inbox-dot {
+  width: 7px;
+  height: 7px;
+  margin-top: 5px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: transparent;
+}
+.inbox-item.unread .inbox-dot {
+  background: #9ed59f;
+  box-shadow: 0 0 8px #9ed59f88;
+}
+.inbox-item.unread strong {
+  color: #f1f5f1;
+}
+.inbox-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.inbox-copy strong {
+  font-size: 11px;
+  font-weight: 600;
+}
+.inbox-copy span {
+  font-size: 10px;
+  color: #8d9b90;
+  line-height: 1.45;
+}
+.inbox-copy small {
+  font-size: 9px;
+  color: #6c796f;
+}
+@media (max-width: 700px) {
+  .inbox-panel {
+    position: fixed;
+    left: 70px;
+    right: 8px;
+    top: 62px;
+    width: auto;
+  }
+}

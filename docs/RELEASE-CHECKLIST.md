@@ -23,7 +23,7 @@ This checklist is a gate, not a declaration that the service is production-ready
 - [ ] Verify WRITE approval/rejection and multi-generation derived-copy destruction.
 - [ ] Verify account deletion with dedicated development Cognito identities.
 - [ ] Verify the existing per-vault 100-file / 100-MiB limits and decide whether a per-user aggregate quota is required before public use.
-- [ ] Build and test the in-app/web notification experience if it remains a V1 requirement.
+- [x] Build and test the in-app/web notification experience.
 
 ## 3. Security and privacy
 
@@ -57,7 +57,6 @@ This checklist is a gate, not a declaration that the service is production-ready
 ## Current known blockers
 
 - Reader-submitted renewal/additional-access request workflow is not implemented; its post-open expiry semantics must be reconciled with the permanent-expiry rule.
-- In-app/web notification inbox is not implemented; current notifications are email-only.
 - Per-vault file-count and byte quotas are implemented; a per-user aggregate quota is not.
 - Live Cognito account deletion has not been exercised by CI.
 - Production SMTP delivery is not verified by Mailpit tests.

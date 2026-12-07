@@ -270,6 +270,50 @@ paths:
         '409': { description: A renewal request is already pending, or the share can't be renewed this way. }
         '410': { description: The reader's access has permanently ended. }
 
+  /api/v1/notifications:
+    get:
+      tags: [Notifications]
+      summary: List the caller's in-app notifications
+      parameters:
+        - name: limit
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+        - name: offset
+          in: query
+          schema: { type: integer, minimum: 0, default: 0 }
+        - name: unreadOnly
+          in: query
+          schema: { type: boolean, default: false }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+
+  /api/v1/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Count the caller's unread notifications
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+
+  /api/v1/notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Mark all of the caller's notifications read
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+
+  /api/v1/notifications/{id}/read:
+    patch:
+      tags: [Notifications]
+      summary: Mark one notification read
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200': { $ref: '#/components/responses/Success' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
   /api/v1/renewal-requests:
     get:
       tags: [Renewal requests]
