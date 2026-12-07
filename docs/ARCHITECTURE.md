@@ -73,28 +73,25 @@ Three background processes handle vault expiration, deferred storage cleanup, an
 
 ```text
 src/
-├── authorization/
-├── config/
+├── authorization/          permission checks
+├── config/                 environment and logging
 ├── db/
 │   ├── migrations/
 │   └── schema/
 ├── infrastructure/
-│   ├── cognito/
-│   ├── email/
-│   ├── encryption/
-│   ├── jobs/
-│   └── storage/
+│   ├── cognito/            token verification, user info, account deletion
+│   ├── email/              email service and notification-outbox worker
+│   ├── encryption/         AES-256-GCM envelope encryption and KEK rotation
+│   └── storage/            private local file storage
 ├── middleware/
 ├── modules/
-│   ├── access-requests/
-│   ├── audit/
-│   ├── derived-copies/
-│   ├── files/
+│   ├── audit/              audit history
+│   ├── files/              owner and shared file operations, cleanup worker
 │   ├── folders/
-│   ├── notifications/
-│   ├── shares/
-│   ├── users/
-│   └── vaults/
+│   ├── shares/             sharing, share access, access requests, WRITE requests
+│   ├── users/              user provisioning, sessions, account deletion
+│   └── vaults/             vault lifecycle, expiry scheduler, lineage destruction
+├── shared/                 errors and request helpers
 ├── app.ts
 └── server.ts
 ```
@@ -104,9 +101,10 @@ src/
 - `authorization/`: Permission checks and access-control rules.
 - `config/`: Environment configuration and logging setup.
 - `db/`: PostgreSQL connection, schemas, migrations, and database utilities.
-- `infrastructure/`: Cognito integration, encryption, email, storage, and background-job infrastructure.
+- `infrastructure/`: Cognito integration, encryption, email delivery and storage. Background workers live next to the code they serve: `modules/vaults/vault-expiry.scheduler.ts`, `modules/files/file-cleanup.worker.ts`, `modules/users/account-deletion.worker.ts` and `infrastructure/email/notification.worker.ts`.
 - `middleware/`: Authentication, user provisioning, error handling, and request processing.
-- `modules/`: Business functionality grouped by domain.
+- `modules/`: Business functionality grouped by domain. Access requests, WRITE requests and derived vaults are part of `shares/`; there are no separate `access-requests/`, `derived-copies/` or `notifications/` modules.
+- `shared/`: Application error type and helpers for reading the authenticated user.
 - `app.ts`: Express application configuration and route registration.
 - `server.ts`: HTTP server startup and shutdown.
 
