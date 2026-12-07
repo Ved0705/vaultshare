@@ -1,24 +1,15 @@
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { env } from "../../config/env.js";
+import { createConfiguredKeyProvider } from "./key-provider.js";
+import type { KeyProvider } from "./key-provider.js";
 
 const ALGORITHM = "aes-256-gcm";
 const KEY_LENGTH = 32;
 const NONCE_LENGTH = 12;
 const TAG_LENGTH = 16;
 
-const KEK_BY_VERSION = new Map<number, Buffer>([
-    [1, Buffer.from(env.VAULT_KEK_BASE64, "base64")],
-    ...(env.VAULT_KEK_V2_BASE64 ? [[2, Buffer.from(env.VAULT_KEK_V2_BASE64, "base64")] as [number, Buffer]] : []),
-]);
+export const keyProvider = createConfiguredKeyProvider();
 const CURRENT_KEK_VERSION = env.VAULT_KEK_CURRENT_VERSION;
-
-function getKek(version: number): Buffer {
-    const key = KEK_BY_VERSION.get(version);
-    if (!key || key.length !== KEY_LENGTH) {
-        throw new Error("Required KEK version is not configured");
-    }
-    return key;
-}
 
 function encrypt(plaintext: Buffer, key: Buffer, aad: string) {
     const nonce = randomBytes(NONCE_LENGTH);
@@ -47,28 +38,41 @@ function unpackWrappedDek(value: string, label: string) {
     };
 }
 
-function wrapDek(id: string, dek: Buffer, version: number): string {
-    const wrapped = encrypt(dek, getKek(version), `vaultshare:v1:dek:${id}`);
-    return Buffer.concat([wrapped.nonce, wrapped.ciphertext, wrapped.tag]).toString("base64");
+function dekContext(id: string): string {
+    return `vaultshare:v1:dek:${id}`;
 }
 
-function unwrapDek(id: string, encryptedDek: string, version: number): Buffer {
-    const wrapped = unpackWrappedDek(encryptedDek, "wrapped");
-    return decrypt(wrapped.ciphertext, getKek(version), wrapped.nonce, wrapped.tag, `vaultshare:v1:dek:${id}`);
+async function wrapDek(id: string, dek: Buffer, version: number, provider: KeyProvider): Promise<string> {
+    return provider.wrapKey(dekContext(id), dek, version);
+}
+
+async function unwrapDek(id: string, encryptedDek: string, version: number, provider: KeyProvider): Promise<Buffer> {
+    return provider.unwrapKey(dekContext(id), encryptedDek, version);
 }
 
 /** Rewraps only the DEK envelope; encrypted content and its AAD remain unchanged. */
-export function rewrapKekEncryptedDek(id: string, encryptedDek: string, fromVersion: number, toVersion: number): string {
+export async function rewrapKekEncryptedDek(
+    id: string,
+    encryptedDek: string,
+    fromVersion: number,
+    toVersion: number,
+    provider: KeyProvider = keyProvider,
+): Promise<string> {
     if (fromVersion === toVersion) return encryptedDek;
-    const dek = unwrapDek(id, encryptedDek, fromVersion);
+    const dek = await unwrapDek(id, encryptedDek, fromVersion, provider);
     try {
-        return wrapDek(id, dek, toVersion);
+        return await wrapDek(id, dek, toVersion, provider);
     } finally {
         dek.fill(0);
     }
 }
 
-export function encryptVaultContent(vaultId: string, content: string) {
+export async function encryptVaultContent(
+    vaultId: string,
+    content: string,
+    provider: KeyProvider = keyProvider,
+    kekVersion = CURRENT_KEK_VERSION,
+) {
     const dek = randomBytes(KEY_LENGTH);
     try {
         const encryptedContent = encrypt(Buffer.from(content, "utf8"), dek, `vaultshare:v1:content:${vaultId}`);
@@ -76,22 +80,22 @@ export function encryptVaultContent(vaultId: string, content: string) {
             encryptedContent: encryptedContent.ciphertext.toString("base64"),
             encryptionNonce: encryptedContent.nonce.toString("base64"),
             encryptionTag: encryptedContent.tag.toString("base64"),
-            encryptedDek: wrapDek(vaultId, dek, CURRENT_KEK_VERSION),
-            kekVersion: CURRENT_KEK_VERSION,
+            encryptedDek: await wrapDek(vaultId, dek, kekVersion, provider),
+            kekVersion,
         };
     } finally {
         dek.fill(0);
     }
 }
 
-export function decryptVaultContent(vaultId: string, data: {
+export async function decryptVaultContent(vaultId: string, data: {
     encryptedContent: string;
     encryptionNonce: string;
     encryptionTag: string;
     encryptedDek: string;
     kekVersion?: number;
-}): string {
-    const dek = unwrapDek(vaultId, data.encryptedDek, data.kekVersion ?? 1);
+}, provider: KeyProvider = keyProvider): Promise<string> {
+    const dek = await unwrapDek(vaultId, data.encryptedDek, data.kekVersion ?? 1, provider);
     try {
         return decrypt(
             Buffer.from(data.encryptedContent, "base64"),
@@ -116,8 +120,14 @@ interface FileEncryptionData {
     encryptedDek: string;
 }
 
-export function encryptFileContent(vaultId: string, fileId: string, content: Buffer, vaultData: VaultEncryptionData): FileEncryptionData {
-    const vaultDek = unwrapDek(vaultId, vaultData.encryptedDek, vaultData.kekVersion ?? 1);
+export async function encryptFileContent(
+    vaultId: string,
+    fileId: string,
+    content: Buffer,
+    vaultData: VaultEncryptionData,
+    provider: KeyProvider = keyProvider,
+): Promise<FileEncryptionData> {
+    const vaultDek = await unwrapDek(vaultId, vaultData.encryptedDek, vaultData.kekVersion ?? 1, provider);
     const fileDek = randomBytes(KEY_LENGTH);
     try {
         const encryptedContent = encrypt(content, fileDek, `vaultshare:v1:file-content:${vaultId}:${fileId}`);
@@ -134,8 +144,14 @@ export function encryptFileContent(vaultId: string, fileId: string, content: Buf
     }
 }
 
-export function decryptFileContent(vaultId: string, fileId: string, data: FileEncryptionData, vaultData: VaultEncryptionData): Buffer {
-    const vaultDek = unwrapDek(vaultId, vaultData.encryptedDek, vaultData.kekVersion ?? 1);
+export async function decryptFileContent(
+    vaultId: string,
+    fileId: string,
+    data: FileEncryptionData,
+    vaultData: VaultEncryptionData,
+    provider: KeyProvider = keyProvider,
+): Promise<Buffer> {
+    const vaultDek = await unwrapDek(vaultId, vaultData.encryptedDek, vaultData.kekVersion ?? 1, provider);
     const wrappedFileDek = unpackWrappedDek(data.encryptedDek, "file");
     let fileDek: Buffer | undefined;
     try {

@@ -40,7 +40,10 @@
     "share-by-email:test": "tsx tests/share-by-email.integration-test.ts",
     "renewal-requests:test": "tsx tests/renewal-request.integration-test.ts",
     "notification-inbox:test": "tsx tests/notification-inbox.integration-test.ts",
-    "audit-history:test": "tsx tests/audit-history.integration-test.ts"
+    "audit-history:test": "tsx tests/audit-history.integration-test.ts",
+    "key-provider:test": "tsx src/infrastructure/encryption/encryption-test.ts",
+    "cognito:opt-in:test": "tsx --test tests/cognito-opt-in.integration-test.ts",
+    "backup:recovery:test": "tsx tests/backup-recovery.integration-test.ts"
   },
   "keywords": [],
   "author": "",
@@ -58,6 +61,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-cognito-identity-provider": "^3.1163.0",
+    "@aws-sdk/client-kms": "^3.1185.0",
     "argon2": "^0.45.1",
     "aws-jwt-verify": "^5.2.1",
     "cors": "^2.8.6",

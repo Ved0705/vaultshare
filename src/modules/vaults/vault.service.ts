@@ -46,7 +46,7 @@ export async function createVaultService(
 
     const vaultId = randomUUID();
 
-    const encrypted = encryptVaultContent(
+    const encrypted = await encryptVaultContent(
         vaultId,
         input.content,
     );
@@ -102,7 +102,7 @@ export async function getVaultService(
         );
     }
 
-    const content = decryptVaultContent(vault.id, {
+    const content = await decryptVaultContent(vault.id, {
         encryptedContent: vault.encryptedContent,
         encryptedDek: vault.encryptedDek,
         kekVersion: vault.kekVersion,

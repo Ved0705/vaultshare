@@ -56,6 +56,9 @@ The application expects the following configuration:
 | `PORT` | HTTP server port |
 | `CORS_ORIGINS` | Comma-separated exact browser origins allowed to call the API |
 | `RATE_LIMIT_STORE` | Rate-limit counter backend: `memory` (default) or shared PostgreSQL (`postgres`) |
+| `KEY_PROVIDER` | KEK custody: `env` (default), restricted `file`, or opt-in `aws-kms` |
+| `VAULT_KEK_FILE_PATH` | JSON file path for `file` key custody; permissions must be restricted to the service identity |
+| `AWS_KMS_REGION`, `AWS_KMS_KEY_V1_ID`, `AWS_KMS_KEY_V2_ID` | Optional KMS adapter configuration; disabled unless `KEY_PROVIDER=aws-kms`; KMS may incur charges |
 | `COGNITO_USERINFO_URL` | Cognito UserInfo endpoint |
 | `COGNITO_REGION` | Cognito AWS region |
 | `COGNITO_USER_POOL_ID` | Cognito User Pool identifier |
@@ -70,6 +73,8 @@ The application expects the following configuration:
 | `VAULT_KEK_BASE64` | Base64-encoded 32-byte KEK version 1 (retain for old records) |
 | `VAULT_KEK_V2_BASE64` | Optional independent 32-byte KEK version 2 for controlled rotation |
 | `VAULT_KEK_CURRENT_VERSION` | KEK version used for new vault and WRITE-request records (default `1`) |
+
+The `file` key JSON maps numeric versions to base64-encoded 32-byte KEKs, for example `{ "1": "<base64>" }`. Restrict access to the service account and administrators. The AWS KMS adapter is opt-in; review current pricing and IAM permissions before enabling it.
 
 For the local Docker Compose configuration, use:
 

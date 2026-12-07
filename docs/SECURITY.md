@@ -41,6 +41,8 @@ The backend verifies Cognito access tokens before allowing access to protected r
 
 The application maintains its own user records in PostgreSQL.
 
+Vault DEKs are wrapped by a `KeyProvider`: environment KEKs remain the default, a permission-checked local key file is available, and an AWS KMS adapter is opt-in. KMS is never contacted unless `KEY_PROVIDER=aws-kms` is explicitly selected. Keep previous KEK versions until all active rows and retained backups have been rewrapped or expired. `npm run kek:rotate -- --apply` rewraps stored vault and WRITE-request DEKs; it does not decrypt vault content or log key material.
+
 ### 3.2 Authorization
 
 Authorization is evaluated separately from authentication.

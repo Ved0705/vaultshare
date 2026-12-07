@@ -81,6 +81,9 @@ jobs:
       - name: Encryption unit tests
         run: npm run encryption:test
 
+      - name: Key provider and rotation tests
+        run: npm run key-provider:test
+
       - name: Private storage unit tests
         run: npm run storage:test
 

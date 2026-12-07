@@ -165,7 +165,7 @@ export async function openShareService(input: OpenShareInput) {
 
         // Never return original content to WRITE-only readers.
         const content = canRead
-            ? decryptVaultContent(vault.id, {
+            ? await decryptVaultContent(vault.id, {
                 encryptedContent: vault.encryptedContent,
                 encryptedDek: vault.encryptedDek,
                 encryptionNonce: vault.encryptionNonce,

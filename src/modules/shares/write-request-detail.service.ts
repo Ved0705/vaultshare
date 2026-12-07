@@ -42,7 +42,7 @@ export async function getWriteRequestDetailService(
         throw new AppError(404, "VAULT_NOT_FOUND", "Vault not found.");
     }
 
-    const proposedContent = decryptVaultContent(request.id, {
+    const proposedContent = await decryptVaultContent(request.id, {
         encryptedContent: request.encryptedContent,
         encryptedDek: request.encryptedDek,
         encryptionNonce: request.encryptionNonce,
