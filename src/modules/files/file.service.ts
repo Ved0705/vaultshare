@@ -15,6 +15,11 @@ import {
 import { AppError } from "../../shared/app-error.js";
 import { env } from "../../config/env.js";
 
+function formatQuota(bytes: number): string {
+    const mib = bytes / (1024 * 1024);
+    return mib >= 1024 && mib % 1024 === 0 ? `${mib / 1024} GiB` : `${Math.round(mib)} MiB`;
+}
+
 function canOwnerAccessVault(vault: {
     status: string;
     expiryPolicy: string;
@@ -115,6 +120,23 @@ export async function uploadFileService(input: UploadFileInput) {
             const currentUsage = usage ?? { fileCount: 0, totalBytes: 0 };
             if (currentUsage.fileCount >= 100) throw new AppError(413, "VAULT_FILE_COUNT_LIMIT", "A vault can contain at most 100 active files.");
             if (Number(currentUsage.totalBytes) + input.file.size > 100 * 1024 * 1024) throw new AppError(413, "VAULT_STORAGE_LIMIT", "A vault can contain at most 100 MiB of active files.");
+
+            // Per-user quota across all of the owner's vaults. The advisory lock
+            // serialises this owner's concurrent uploads (even to different
+            // vaults) without row-locking the users table.
+            await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${"user-storage:" + input.ownerId}))`);
+            const [ownerUsage] = await tx.select({
+                totalBytes: sql<number>`coalesce(sum(${files.sizeBytes}), 0)::bigint`,
+            }).from(files)
+                .innerJoin(vaults, eq(files.vaultId, vaults.id))
+                .where(and(eq(vaults.ownerId, input.ownerId), eq(files.status, "ACTIVE")));
+            if (Number(ownerUsage?.totalBytes ?? 0) + input.file.size > env.USER_STORAGE_QUOTA_BYTES) {
+                throw new AppError(
+                    413,
+                    "USER_STORAGE_LIMIT",
+                    `Your account can store at most ${formatQuota(env.USER_STORAGE_QUOTA_BYTES)} of active files across all vaults.`,
+                );
+            }
 
             const encrypted = encryptFileContent(
                 vault.id,

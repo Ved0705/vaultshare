@@ -341,7 +341,7 @@ Form field:
 
 - `file`: the file to upload.
 
-The current upload middleware accepts one file per request. The maximum size is configured by MAX_FILE_SIZE_BYTES (default 10 MiB; hard maximum 100 MiB). Filenames must be present and no longer than 255 characters. MIME types are not allowlisted. The service enforces a per-vault limit of 100 active files and 100 MiB total active file bytes. It does not enforce a per-user aggregate storage quota.
+The current upload middleware accepts one file per request. The maximum size is configured by MAX_FILE_SIZE_BYTES (default 10 MiB; hard maximum 100 MiB). Filenames must be present and no longer than 255 characters. MIME types are not allowlisted. The service enforces a per-vault limit of 100 active files and 100 MiB total active file bytes. It also enforces a per-user quota across all of the owner's vaults, configured by `USER_STORAGE_QUOTA_BYTES` (default 500 MiB). Exceeding it returns `413 USER_STORAGE_LIMIT`. Deleting files frees quota.
 
 ### List vault files
 
