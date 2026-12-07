@@ -87,6 +87,9 @@ jobs:
       - name: File cleanup integration
         run: npm run file-cleanup:test
 
+      - name: User storage quota integration
+        run: npm run user-quota:test
+
       - name: Account deletion integration
         run: npm run account-deletion:test
 

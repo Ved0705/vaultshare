@@ -328,4 +328,4 @@ Notification events are written to a transactional outbox for share creation/rev
 
 ## 18. Configurable upload limit
 
-The single-file upload limit is configured through `MAX_FILE_SIZE_BYTES` (default 10 MiB, maximum 100 MiB). The upload middleware accepts arbitrary file types and validates the filename length; it enforces a per-vault cap of 100 active files and 100 MiB total active file bytes. A per-user aggregate quota is not implemented and requires an approved product policy.
+The single-file upload limit is configured through `MAX_FILE_SIZE_BYTES` (default 10 MiB, maximum 100 MiB). The upload middleware accepts arbitrary file types and validates the filename length; it enforces a per-vault cap of 100 active files and 100 MiB total active file bytes. A per-user aggregate quota (`USER_STORAGE_QUOTA_BYTES`, default 500 MiB) is enforced across all of the owner's vaults. Concurrent uploads by the same owner are serialised with a transaction-scoped advisory lock, so parallel uploads to different vaults cannot exceed it.

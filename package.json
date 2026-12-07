@@ -18,6 +18,7 @@
     "typecheck": "tsc --noEmit",
     "email:test": "tsx src/infrastructure/email/test-email.ts",
     "storage:test": "tsx tests/storage-test.ts",
+    "user-quota:test": "tsx tests/user-storage-quota.integration-test.ts",
     "authorization:test": "tsx src/authorization/permissions-test.ts",
     "encryption:test": "tsx src/infrastructure/encryption/encryption-test.ts",
     "account-deletion-worker": "tsx src/modules/users/account-deletion.worker.ts",

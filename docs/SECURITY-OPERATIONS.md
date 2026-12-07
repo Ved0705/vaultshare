@@ -6,7 +6,7 @@ Only Cognito access tokens are accepted. JWT verification validates signature, i
 
 ## File quotas
 
-V1 per-vault quota: 100 active files and 100 MiB aggregate plaintext size. Single-file upload remains capped at 10 MiB.
+V1 per-vault quota: 100 active files and 100 MiB aggregate plaintext size. V1 per-user quota: 500 MiB of active files across all vaults (`USER_STORAGE_QUOTA_BYTES`). Single-file upload remains capped at 10 MiB.
 
 ## Cleanup operations
 

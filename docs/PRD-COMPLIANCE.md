@@ -97,7 +97,7 @@ This is an engineering compliance audit, not a security certification or a claim
 | Support arbitrary file types | Upload filter validates filename and does not restrict MIME type | Implemented |
 | Configurable maximum file size | MAX_FILE_SIZE_BYTES, default 10 MiB and hard maximum 100 MiB (added in this branch) | Implemented in this branch; CI pending |
 | One file per upload request | Multer single-file upload | Implemented |
-| Per-user or per-vault aggregate storage quota | Per-vault service limits: 100 active files and 100 MiB total active file bytes; no per-user aggregate quota | Partial: per-vault limits implemented; per-user aggregate quota requires product policy |
+| Per-user or per-vault aggregate storage quota | Per-vault limits: 100 active files and 100 MiB. Per-user limit: 500 MiB across all vaults (`USER_STORAGE_QUOTA_BYTES`), serialised per owner with an advisory lock | Implemented + regression coverage |
 | Global API rate limit | 100 requests per 15 minutes at /api/v1 | Implemented |
 | Additional passphrase-attempt rate limit | 5 per 15 minutes by identity and IP, plus database-backed attempt tracking | Implemented |
 | Additional file-operation rate limit | 30 per 15 minutes by identity and IP | Implemented |

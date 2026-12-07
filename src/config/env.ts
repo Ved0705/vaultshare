@@ -17,6 +17,8 @@ const envSchema = z.object({
     DATABASE_URL: z.string().url(),
     STORAGE_PATH: z.string().min(1),
     MAX_FILE_SIZE_BYTES: z.coerce.number().int().min(1).max(104857600).default(10485760),
+    // Total active file bytes allowed across all of one user's vaults (default 500 MiB).
+    USER_STORAGE_QUOTA_BYTES: z.coerce.number().int().min(1).default(524288000),
     MAIL_HOST: z.string().min(1),
     MAIL_PORT: z.coerce.number().int().min(1).max(65535),
     MAIL_FROM: z.string().email().or(z.string().min(1)),

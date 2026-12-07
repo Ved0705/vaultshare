@@ -441,7 +441,7 @@ paths:
     post:
       tags: [Files]
       summary: Upload one encrypted file to an owned vault
-      description: multipart/form-data with one file field. Maximum size is MAX_FILE_SIZE_BYTES (default 10 MiB; maximum 100 MiB).
+      description: multipart/form-data with one file field. Maximum size is MAX_FILE_SIZE_BYTES (default 10 MiB; maximum 100 MiB). Per-vault limits are 100 files and 100 MiB; the per-user limit is USER_STORAGE_QUOTA_BYTES (default 500 MiB) across all vaults, returning 413 USER_STORAGE_LIMIT.
       parameters:
         - $ref: '#/components/parameters/UuidPath'
       requestBody:

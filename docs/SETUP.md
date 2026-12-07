@@ -62,6 +62,7 @@ The application expects the following configuration:
 | `DATABASE_URL` | PostgreSQL connection string |
 | `STORAGE_PATH` | Local private file storage directory |
 | `MAX_FILE_SIZE_BYTES` | Maximum bytes accepted for one uploaded file (default 10 MiB; maximum 100 MiB) |
+| `USER_STORAGE_QUOTA_BYTES` | Maximum total bytes of active files one user can store across all their vaults (default 500 MiB) |
 | `MAIL_HOST` | SMTP server hostname |
 | `MAIL_PORT` | SMTP server port |
 | `MAIL_FROM` | Sender email address |
@@ -80,6 +81,7 @@ DATABASE_URL=postgresql://vaultshare:local_dev_password@localhost:5433/vaultshar
 
 STORAGE_PATH=./private-storage
 MAX_FILE_SIZE_BYTES=10485760
+USER_STORAGE_QUOTA_BYTES=524288000
 
 MAIL_HOST=localhost
 MAIL_PORT=1025
