@@ -35,11 +35,23 @@ npm run dev
 
 Open http://localhost:5173.
 
-## Build checks
+## Checks
 
 ```powershell
 npm run typecheck
+npm test              # Vitest + React Testing Library
+npm run format:check  # Prettier (npm run format to fix)
 npm run build
 ```
+
+CI runs all four on every pull request.
+
+## Code layout
+
+- `src/App.tsx`: the signed-in shell, navigation and the vaults, folders and activity views
+- `src/components/`: modals, the reader workspace, the auth screen and `DialogProvider` (in-app confirm and prompt dialogs, used through `useDialog()`)
+- `src/lib/format.ts`: date, expiry and TTL formatting helpers
+- `src/api.ts` / `src/auth.ts`: API client and Cognito session helpers
+- Tests sit next to the code (`*.test.ts`) or in `src/test/`
 
 No credentials belong in source control. Vite variables prefixed with `VITE_` are public browser configuration; never put secrets or a Cognito client secret in them.
