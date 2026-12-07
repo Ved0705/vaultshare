@@ -7,6 +7,7 @@ import { shares } from "../../db/schema/shares.js";
 import { users } from "../../db/schema/users.js";
 import { vaults } from "../../db/schema/vaults.js";
 import { AppError } from "../../shared/app-error.js";
+import { isUniqueViolation } from "../../shared/db-errors.js";
 import { verifySharePassphrase } from "./passphrase-verification.service.js";
 import { extendShareInTransaction } from "./share-extension.service.js";
 
@@ -19,15 +20,6 @@ interface CreateRenewalRequestInput {
     additionalAccesses: number;
     extendPostOpenBySeconds?: number;
     message?: string;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-    // Drizzle wraps driver errors, so check the error and its cause.
-    for (let current: unknown = error, depth = 0; current && depth < 3; depth++) {
-        if (typeof current === "object" && "code" in current && current.code === "23505") return true;
-        current = typeof current === "object" && "cause" in current ? current.cause : undefined;
-    }
-    return false;
 }
 
 /**
