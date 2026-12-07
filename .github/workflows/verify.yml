@@ -84,6 +84,18 @@ jobs:
       - name: Key provider and rotation tests
         run: npm run key-provider:test
 
+      - name: Install PostgreSQL 17 client
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+
+      - name: Backup and restore integration
+        run: npm run backup:recovery:test
+
       - name: Private storage unit tests
         run: npm run storage:test
 
@@ -153,6 +165,59 @@ jobs:
       - name: SMTP integration
         run: npm run email:test
 
+
+  cognito-opt-in:
+    # Manual only: Actions > Verification > Run workflow. Needs the COGNITO_TEST_*
+    # secrets for a dedicated development user pool; the test skips if any is missing.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: vaultshare
+          POSTGRES_PASSWORD: local_dev_password
+          POSTGRES_DB: vaultshare
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vaultshare -d vaultshare"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      NODE_ENV: test
+      PORT: 3000
+      CORS_ORIGINS: http://localhost:5173
+      TRUST_PROXY_HOPS: 0
+      DATABASE_URL: postgres://vaultshare:local_dev_password@127.0.0.1:5432/vaultshare
+      STORAGE_PATH: ./private-storage-test
+      MAIL_HOST: 127.0.0.1
+      MAIL_PORT: 1025
+      MAIL_FROM: no-reply@example.test
+      COGNITO_USERINFO_URL: https://example.test/userinfo
+      COGNITO_REGION: ap-south-1
+      COGNITO_USER_POOL_ID: ap-south-1_example
+      COGNITO_CLIENT_ID: placeholder
+      VAULT_KEK_BASE64: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=
+      VAULT_KEK_CURRENT_VERSION: 1
+      COGNITO_TEST_REGION: ${{ secrets.COGNITO_TEST_REGION }}
+      COGNITO_TEST_USER_POOL_ID: ${{ secrets.COGNITO_TEST_USER_POOL_ID }}
+      COGNITO_TEST_CLIENT_ID: ${{ secrets.COGNITO_TEST_CLIENT_ID }}
+      COGNITO_TEST_USERINFO_URL: ${{ secrets.COGNITO_TEST_USERINFO_URL }}
+      COGNITO_TEST_USERNAME: ${{ secrets.COGNITO_TEST_USERNAME }}
+      COGNITO_TEST_PASSWORD: ${{ secrets.COGNITO_TEST_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Apply migrations
+        run: npx drizzle-kit migrate
+      - name: Cognito opt-in integration
+        run: npm run cognito:opt-in:test
 
   frontend-build:
     runs-on: ubuntu-latest

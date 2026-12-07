@@ -74,7 +74,7 @@ The application expects the following configuration:
 | `VAULT_KEK_V2_BASE64` | Optional independent 32-byte KEK version 2 for controlled rotation |
 | `VAULT_KEK_CURRENT_VERSION` | KEK version used for new vault and WRITE-request records (default `1`) |
 
-The `file` key JSON maps numeric versions to base64-encoded 32-byte KEKs, for example `{ "1": "<base64>" }`. Restrict access to the service account and administrators. The AWS KMS adapter is opt-in; review current pricing and IAM permissions before enabling it.
+The `file` key JSON maps numeric versions to base64-encoded 32-byte KEKs, for example `{ "1": "<base64>" }`. Restrict access to the service account and administrators. `aws-kms` is opt-in and makes no cloud calls by default; review current pricing and IAM permissions before enabling it.
 
 For the local Docker Compose configuration, use:
 
@@ -83,6 +83,7 @@ NODE_ENV=development
 PORT=3000
 CORS_ORIGINS=http://localhost:5173
 RATE_LIMIT_STORE=memory
+KEY_PROVIDER=env
 
 DATABASE_URL=postgresql://vaultshare:local_dev_password@localhost:5433/vaultshare
 

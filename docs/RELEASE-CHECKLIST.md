@@ -19,10 +19,11 @@ This checklist is a gate, not a declaration that the service is production-ready
 - [ ] Verify custom and generated passphrases; generated passphrases must be copied securely and are not retrievable later.
 - [ ] Verify first-share overall TTL, first-successful-open post-open TTL, access-count behavior, and overall-TTL precedence.
 - [ ] Verify owner-controlled extension and exhausted-count reactivation.
-- [ ] Resolve and implement the separately approved reader-submitted renewal/additional-access request workflow.
+- [x] Reader-submitted renewal requests (allowed only while the post-open window is open).
 - [ ] Verify WRITE approval/rejection and multi-generation derived-copy destruction.
 - [ ] Verify account deletion with dedicated development Cognito identities.
-- [ ] Verify the existing per-vault 100-file / 100-MiB limits and decide whether a per-user aggregate quota is required before public use.
+- [ ] Add the `COGNITO_TEST_*` secrets for a dedicated development pool and run the manual `cognito-opt-in` workflow job.
+- [x] Per-vault 100-file / 100-MiB limits and a 500 MiB per-user quota are enforced.
 - [x] Build and test the in-app/web notification experience.
 
 ## 3. Security and privacy
@@ -40,8 +41,10 @@ This checklist is a gate, not a declaration that the service is production-ready
 
 - [ ] Configure and supervise the API, expiry scheduler, cleanup worker, and notification worker as separate processes.
 - [ ] Configure SMTP provider, sender authentication, bounce handling, retry monitoring, and delivery alerts.
-- [ ] Configure monitoring, alert routing, incident ownership, and operational runbooks.
-- [ ] Select RPO/RTO and backup retention/deletion policy.
+- [ ] Point the platform's liveness check at `/healthz` and readiness at `/readyz`.
+- [ ] Configure monitoring, alert routing, incident ownership, and operational runbooks; use `X-Request-ID` / `requestId` to correlate reports with logs.
+- [x] Backup schedule and retention policy defined (docs/BACKUP-RECOVERY.md: daily, 30 copies, weekly drill).
+- [ ] Schedule the backup script on the deployment host and measure backup and restore times to set RPO/RTO.
 - [ ] Run and record a complete isolated restore drill using PostgreSQL dump, private encrypted blobs, matching KEK versions, and matching application/migration version.
 - [ ] Verify cleanup jobs in FAILED state alert operators and have a recovery procedure.
 - [ ] Verify account/vault deletion disclosures explain that retained backups may contain historical encrypted data until retention expires.
@@ -56,9 +59,13 @@ This checklist is a gate, not a declaration that the service is production-ready
 
 ## Current known blockers
 
-- Reader-submitted renewal/additional-access request workflow is not implemented; its post-open expiry semantics must be reconciled with the permanent-expiry rule.
-- Per-vault file-count and byte quotas are implemented; a per-user aggregate quota is not.
-- Live Cognito account deletion has not been exercised by CI.
-- Production SMTP delivery is not verified by Mailpit tests.
-- Backup restore, retention and deletion propagation are documented but not operationally validated.
-- Production KMS/HSM, rate-limit deployment validation, monitoring, incident response, and frontend acceptance remain outstanding.
+These block calling VaultShare production-ready:
+
+1. **Frontend acceptance:** the real client workflows haven't been accepted end to end by users. Unit tests and backend CI don't cover this.
+2. **Zero-cost deployment validation:** no hosting path has been checked against current provider limits and pricing. Nothing may be deployed until a ₹0 path is confirmed.
+3. **Live Cognito:** the opt-in test exists but hasn't been run against a real development pool, and account deletion's Cognito call has never run against one.
+4. **Production email:** sender domain, deliverability and bounce handling aren't verified; Mailpit is local only.
+5. **Key custody choice:** env or file for a ₹0 deployment, or approve KMS after a pricing review.
+6. **Backup operations:** the scripts are tested in CI, but no scheduled backups or recorded restore drill exist for a real deployment.
+7. **Monitoring and incident response:** probes and request IDs exist; alerting, ownership and runbooks don't.
+8. **Independent security review** and dependency scanning haven't been done.

@@ -1,6 +1,6 @@
 # VaultShare V1 — PRD Compliance Audit
 
-**Audit basis:** approved VaultShare V1 requirements and decisions recorded in the project, compared with the repository implementation on the Phase 13 completion branch.
+**Audit basis:** approved VaultShare V1 requirements and decisions recorded in the project, compared with the repository implementation on the combined PR6b–6e branch.
 
 **Status meanings**
 - **Implemented:** corresponding backend behavior exists in the repository.
@@ -30,6 +30,7 @@ This is an engineering compliance audit, not a security certification or a claim
 | User-initiated account deletion | DELETE /api/v1/users/me; retryable account-deletion workflow and worker | Implemented + database integration test |
 | Account deletion destroys owned vault data, invalidates shares/copies and queues file cleanup | Account-deletion lifecycle and cascade integration tests | Implemented + regression coverage |
 | Cognito identity is deleted as part of account deletion | Administrative Cognito call with retry path | Partial: CI does not call a live Cognito User Pool |
+| Live Cognito sign-in, verification and provisioning | `npm run cognito:opt-in:test`: sign-in, the app's own token verifier, idempotent provisioning, and rejection of tampered, malformed and mismatched tokens; skips unless all `COGNITO_TEST_*` are set; manual-only `cognito-opt-in` CI job | Implemented; not yet run against a real development pool |
 | Deleted-account tombstone and retry-safe finalization | Account-deletion service and integration test | Implemented + database integration test |
 
 ## 3. Folders and vault organization
@@ -48,7 +49,7 @@ This is an engineering compliance audit, not a security certification or a claim
 |---|---|---|
 | AES-256-GCM vault content encryption | Encryption infrastructure and vault services | Implemented |
 | Per-vault DEK protected by a KEK (envelope encryption) | Encryption service and versioned KEK columns | Implemented |
-| KEK remains outside database | Environment-based KEK configuration | Implemented for local/dev; production KMS/HSM remains an operational gate |
+| KEK remains outside database | `KEY_PROVIDER` = env (default), permission-checked file, or opt-in AWS KMS (#32) | Implemented; production custody choice remains an operational gate |
 | Argon2id share passphrase verification | Share credential service | Implemented |
 | Vault metadata/content editable only before first successful reader open | Vault update and file upload lifecycle checks | Implemented; preserve regression coverage |
 | Overall TTL starts when first shared, not at creation | First-share transaction in share creation | Implemented |
@@ -102,8 +103,10 @@ This is an engineering compliance audit, not a security certification or a claim
 | Additional passphrase-attempt rate limit | 5 per 15 minutes by identity and IP, plus database-backed attempt tracking | Implemented |
 | Additional file-operation rate limit | 30 per 15 minutes by identity and IP | Implemented |
 | Distributed rate-limit store for multiple API replicas | `RATE_LIMIT_STORE=postgres` persists counters in PostgreSQL migration 0021; `memory` remains the default | Implemented + two-instance integration coverage |
+| Pluggable key custody for vault DEKs | `KeyProvider` supports env (default), permission-checked file, and opt-in AWS KMS; rotation rewraps DEKs only | Implemented + integration coverage (#32) |
+| Liveness/readiness probes and request correlation | `/healthz` (liveness), `/readyz` (PostgreSQL with a 3 s timeout, plus storage read/write), `X-Request-ID` on every response (well-formed client IDs echoed, others replaced), `requestId` on every request log line, redaction of sensitive keys at the top level and one level deep | Implemented + integration coverage |
 
-Per-vault file-count and byte limits are enforced in the upload service. A per-user aggregate quota is not implemented; its scope and treatment of derived copies and pending cleanup need an approved product policy.
+Per-vault file-count and byte limits and the 500 MiB per-user quota are enforced in the upload service.
 
 ## 8. Notifications and audit history
 
@@ -129,9 +132,9 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 |---|---|---|
 | Database records and encrypted blobs handled separately during deletion | Cleanup jobs and private storage worker | Implemented |
 | Cleanup is retryable and terminal failures observable | Cleanup worker, retry states and cleanup status command | Implemented |
-| Manual backup includes PostgreSQL and private encrypted blobs | docs/BACKUP-RECOVERY.md | Documented |
-| Restore into isolated environment and verify decryptability | Restore drill procedure documented | Procedure only; no restore drill result recorded |
-| Backup retention and deletion propagation are defined and tested | No production retention policy or automatic backup service configured | Partial / operational policy required |
+| Local backup includes PostgreSQL and private encrypted blobs | `scripts/backup.sh` and `scripts/backup.ps1`: custom-format `pg_dump` plus storage archive, SHA-256 checksums, 30-copy retention | Implemented + integration coverage (Linux scripts in CI) |
+| Restore into isolated environment and verify row counts/file hashes | Restore scripts require `RESTORE_CONFIRM=YES`, verify checksums and move existing storage aside; the integration test checks row counts, file hashes, retention and the confirmation gate | Implemented + integration coverage; recorded operational drill still required |
+| Backup retention and deletion propagation are defined | Daily schedule, 30-copy retention, weekly restore drill; deletions age out with retained copies | Policy documented; operator scheduling required |
 | Account/vault deletion erases old backup copies immediately | Not supported; historical backups may retain prior encrypted data until retention expires | Not guaranteed; disclose in retention policy |
 
 ## 10. Documentation and release readiness
@@ -139,10 +142,10 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 | Requirement | Evidence | Status |
 |---|---|---|
 | Architecture reflects current modules and workers | docs/ARCHITECTURE.md updated | Implemented in this branch |
-| API reference covers registered routes and validation | docs/API.md updated | Implemented in this branch |
-| Machine-readable OpenAPI contract | docs/openapi.yaml | Implemented in this branch |
-| Local setup and worker commands | docs/SETUP.md and .env.example | Implemented in this branch |
-| Security model and known limitations | docs/SECURITY.md | Implemented in this branch |
+| API reference covers registered routes and validation | docs/API.md updated | Implemented |
+| Machine-readable OpenAPI contract | docs/openapi.yaml | Implemented |
+| Local setup and worker commands | docs/SETUP.md and .env.example | Implemented |
+| Security model and known limitations | docs/SECURITY.md | Implemented |
 | Backup and recovery procedure | docs/BACKUP-RECOVERY.md | Documented; operational drill outstanding |
 | Release and PRD status | This matrix and README | Implemented in this branch |
 
@@ -150,23 +153,23 @@ Per-vault file-count and byte limits are enforced in the upload service. A per-u
 
 These items cannot honestly be marked complete from repository code alone:
 
-1. ~~**Reader renewal/additional-access requests**~~: implemented. Requests are allowed only while the reader's post-open window is still open, which keeps the permanent-expiry rule.
-2. ~~**In-app/web notifications**~~: implemented. The inbox mirrors every emailed event and is shown in a topbar bell.
-3. **Aggregate storage quotas:** approve per-account/per-vault limits and enforcement semantics.
-4. **Production KEK custody:** select a no-cost V1-compatible arrangement or explicitly defer production deployment; do not introduce paid KMS without approval.
+1. ~~**Reader renewal/additional-access requests**~~: implemented; requests are limited to an open post-open window.
+2. ~~**In-app/web notifications**~~: implemented; the inbox mirrors emailed events.
+3. ~~**Aggregate storage quotas**~~: 500 MiB per user, plus the per-vault limits.
+4. **Production key custody:** choose env or file for a no-cost deployment, or separately approve KMS after current pricing review.
 5. **Production email provider:** validate sender domain, deliverability, bounce handling and alerting. Mailpit is local test infrastructure only.
-6. **Backup/restore drill:** perform a real isolated restore and record the result; choose retention and deletion propagation rules.
-7. **Distributed rate limiting:** configure `RATE_LIMIT_STORE=postgres` and validate database capacity before horizontal API scaling; `memory` remains process-local.
-8. **Monitoring and incident response:** configure operational alerting and response ownership.
-9. **External security review:** run independent penetration testing and dependency/security scanning before public production.
-10. **Frontend acceptance:** this repository is a backend API; browser UX cannot be accepted without the client application.
-11. **Cognito live integration:** run destructive account deletion against dedicated development identities, not production accounts.
-12. **Zero-cost validation:** verify current AWS and third-party pricing/limits before deployment. No paid infrastructure is approved by this audit.
+6. **Backup operations:** schedule daily scripts and complete a recorded weekly isolated restore drill; CI coverage alone is not an operational drill.
+7. **Distributed rate limiting:** set `RATE_LIMIT_STORE=postgres` for multiple instances and validate database capacity.
+8. **Monitoring and incident response:** configure alerting, ownership, and response runbooks.
+9. **External security review:** complete independent penetration testing and dependency/security scanning.
+10. **Frontend acceptance:** validate the actual client workflows with users; backend CI does not cover acceptance.
+11. **Free-tier deployment validation:** verify real provider limits and costs before deployment; no paid infrastructure is approved.
+12. **Live Cognito test:** configure dedicated development credentials and manually dispatch the opt-in test; destructive account deletion remains separately untested.
 
 ## 12. Audit conclusion
 
 The backend now covers the main approved V1 workflows: encrypted vaults/files, Cognito-backed identity, per-vault sharing, access and WRITE requests, owner-controlled share extension/count renewal, derived-copy lineage, lifecycle destruction, account deletion, folder CRUD, metadata-only email notifications, audit capture/history, and configurable single-file upload size. Reader-submitted renewal requests and the in-app notification inbox are implemented.
 
-The Phase 13 branch adds the missing folder CRUD endpoints, generated passphrases, personal audit-history endpoint, configurable upload limit, OpenAPI contract, and updated compliance/release documentation. These changes remain subject to the branch's CI result and PR review.
+Production-readiness work adds a shared PostgreSQL rate-limit store, pluggable key custody, backup/restore tooling with an automated restore test, health/readiness probes, request IDs with redacted structured logs, and an opt-in live Cognito test.
 
-VaultShare is **not yet production-ready**. Aggregate quotas, real provider integrations, tested backup recovery, production key custody, monitoring, production rate-limit configuration validation, frontend acceptance, and zero-cost deployment validation remain release gates.
+VaultShare is **not yet production-ready**. Frontend acceptance, free-tier deployment validation, production email, monitoring, independent security review, live Cognito validation, and a recorded restore drill remain release gates.

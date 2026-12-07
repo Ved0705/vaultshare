@@ -22,6 +22,21 @@ import { auditRequest } from "./middleware/audit.middleware.js";
 import { logoutController } from "./modules/users/auth-session.controller.js";
 import { requireProvisionedUser } from "./middleware/require-provisioned-user.js";
 import { listOwnAuditEventsController } from "./modules/audit/audit-history.controller.js";
+import { randomUUID } from "node:crypto";
+import { access, mkdir, stat } from "node:fs/promises";
+import { constants } from "node:fs";
+import { pool } from "./db/client.js";
+
+const REQUEST_ID_PATTERN = /^[A-Za-z0-9._:-]{1,128}$/;
+const READINESS_TIMEOUT_MS = 3000;
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+    let timer: NodeJS.Timeout;
+    return Promise.race([
+        promise,
+        new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new Error("timeout")), ms); }),
+    ]).finally(() => clearTimeout(timer));
+}
 
 const app = express();
 app.disable("x-powered-by");
@@ -33,8 +48,22 @@ app.use(cors({
         if (!origin || env.CORS_ORIGINS.includes(origin)) callback(null, true);
         else callback(null, false);
     },
+    exposedHeaders: ["X-Request-ID"],
 }));
-app.use(pinoHttp({ logger }));
+app.use(pinoHttp({
+    logger,
+    genReqId(req, res) {
+        const incoming = req.headers["x-request-id"];
+        const requestId = typeof incoming === "string" && REQUEST_ID_PATTERN.test(incoming)
+            ? incoming
+            : randomUUID();
+        res.setHeader("X-Request-ID", requestId);
+        return requestId;
+    },
+    customProps: (req) => ({ requestId: req.id }),
+    // Probes run every few seconds; don't flood the logs with them.
+    autoLogging: { ignore: (req) => req.url === "/healthz" || req.url === "/readyz" },
+}));
 app.use(auditRequest);
 
 const apiRateLimiter = rateLimit({
@@ -52,6 +81,21 @@ app.use(express.urlencoded({ extended: false }));
 app.get("/health", (_req, res) => res.status(200).json({
     success: true, data: { status: "healthy", service: "VaultShare API" },
 }));
+app.get("/healthz", (_req, res) => res.status(200).json({ status: "ok" }));
+app.get("/readyz", async (req, res) => {
+    try {
+        await withTimeout(pool.query("SELECT 1"), READINESS_TIMEOUT_MS);
+        await mkdir(env.STORAGE_PATH, { recursive: true, mode: 0o700 });
+        const storage = await stat(env.STORAGE_PATH);
+        if (!storage.isDirectory()) throw new Error("storage unavailable");
+        await access(env.STORAGE_PATH, constants.R_OK | constants.W_OK);
+        res.status(200).json({ status: "ready", checks: { database: "ok", storage: "ok" } });
+    } catch (error) {
+        // Don't reveal which dependency failed or why to anonymous callers; log it instead.
+        req.log.warn({ errorName: error instanceof Error ? error.name : "UnknownError" }, "Readiness check failed");
+        res.status(503).json({ status: "not_ready" });
+    }
+});
 app.get("/api/v1/auth/me", authenticate, getCurrentUser);
 app.post("/api/v1/auth/logout", authenticate, logoutController);
 app.delete("/api/v1/users/me", authenticate, deleteCurrentAccount);
