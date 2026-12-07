@@ -7,6 +7,7 @@ import { shares } from "../../db/schema/shares.js";
 import { notificationOutbox } from "../../db/schema/notification-outbox.js";
 import { vaults } from "../../db/schema/vaults.js";
 import { AppError } from "../../shared/app-error.js";
+import { isUniqueViolation } from "../../shared/db-errors.js";
 
 export async function createAccessRequestService(
     vaultId: string,
@@ -96,12 +97,7 @@ export async function createAccessRequestService(
             return request;
         });
     } catch (error) {
-        if (
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "23505"
-        ) {
+        if (isUniqueViolation(error)) {
             throw new AppError(
                 409,
                 "PENDING_REQUEST_EXISTS",

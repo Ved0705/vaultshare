@@ -5,6 +5,7 @@ import {
     createUser,
     updateUserByCognitoSub,
 } from "./user.repository.js";
+import { isUniqueViolation } from "../../shared/db-errors.js";
 
 export async function getOrCreateUser(
     accessToken: string,
@@ -50,13 +51,7 @@ export async function getOrCreateUser(
             emailVerified: cognitoUser.emailVerified,
         });
     } catch (error) {
-        const isUniqueViolation =
-            typeof error === "object" &&
-            error !== null &&
-            "code" in error &&
-            error.code === "23505";
-
-        if (!isUniqueViolation) {
+        if (!isUniqueViolation(error)) {
             throw error;
         }
 
