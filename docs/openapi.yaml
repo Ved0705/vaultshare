@@ -596,9 +596,14 @@ components:
     ShareCreate:
       type: object
       additionalProperties: false
-      required: [readerId, permissions, maxAccessCount, postOpenTtlSeconds, passphrase]
+      description: Provide exactly one of readerEmail or readerId.
+      required: [permissions, maxAccessCount, postOpenTtlSeconds, passphrase]
+      oneOf:
+        - required: [readerEmail]
+        - required: [readerId]
       properties:
         readerId: { type: string, format: uuid }
+        readerEmail: { type: string, format: email, maxLength: 320 }
         permissions:
           type: array
           minItems: 1

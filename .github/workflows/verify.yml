@@ -102,6 +102,9 @@ jobs:
       - name: Share passphrase generation integration
         run: npm run share-passphrase:test
 
+      - name: Share by email integration
+        run: npm run share-by-email:test
+
       - name: Share access and notification integration
         run: npm run share-access:test
 
