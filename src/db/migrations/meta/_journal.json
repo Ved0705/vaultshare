@@ -148,6 +148,13 @@
       "when": 1796700000000,
       "tag": "0020_create_notifications_inbox",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796786400000,
+      "tag": "0021_create_rate_limit_counters",
+      "breakpoints": true
     }
   ]
 }

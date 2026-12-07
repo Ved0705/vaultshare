@@ -3,6 +3,7 @@ import helmet from "helmet";
 import cors from "cors";
 import { pinoHttp } from "pino-http";
 import rateLimit from "express-rate-limit";
+import { rateLimitStoreOptions } from "./middleware/security-rate-limit.js";
 import { logger } from "./config/logger.js";
 import { env } from "./config/env.js";
 import { authenticate } from "./middleware/auth.middleware.js";
@@ -37,6 +38,7 @@ app.use(pinoHttp({ logger }));
 app.use(auditRequest);
 
 const apiRateLimiter = rateLimit({
+    ...rateLimitStoreOptions("global-api"),
     windowMs: 15 * 60 * 1000,
     limit: 100,
     standardHeaders: "draft-8",

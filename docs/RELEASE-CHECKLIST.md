@@ -30,7 +30,7 @@ This checklist is a gate, not a declaration that the service is production-ready
 - [ ] Keep Cognito access-token verification and PostgreSQL authorization authoritative.
 - [ ] Store KEKs outside the database and verify backup/recovery access to historical key versions.
 - [ ] Verify production CORS origins are explicit HTTPS origins and TRUST_PROXY_HOPS matches the actual topology.
-- [ ] Use a shared rate-limit store before running multiple API instances.
+- [ ] For multiple API instances, apply migration 0021, set `RATE_LIMIT_STORE=postgres`, and verify counters are shared across instances.
 - [ ] Verify audit and application logs contain no secrets, request bodies, raw share codes, or plaintext content.
 - [ ] Verify email content remains metadata-only.
 - [ ] Review upload size, aggregate quota, storage path, file permissions, and memory limits.
@@ -61,4 +61,4 @@ This checklist is a gate, not a declaration that the service is production-ready
 - Live Cognito account deletion has not been exercised by CI.
 - Production SMTP delivery is not verified by Mailpit tests.
 - Backup restore, retention and deletion propagation are documented but not operationally validated.
-- Production KMS/HSM, distributed rate limiting, monitoring, incident response, and frontend acceptance remain outstanding.
+- Production KMS/HSM, rate-limit deployment validation, monitoring, incident response, and frontend acceptance remain outstanding.

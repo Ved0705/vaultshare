@@ -26,6 +26,12 @@ Vault routes, share-access routes, shared-file routes, and access-request routes
 
 Authentication does not automatically grant access to a vault. Application-level authorization and share restrictions are enforced separately.
 
+### Rate limiting
+
+Requests under `/api/v1` share a global limit of 100 requests per client IP in each 15-minute window. Additional limits apply to share passphrase attempts (5), file operations (30), and share creation (20) per 15 minutes; these endpoint limits use the authenticated identity and IP address. A limited request returns HTTP `429` with error code `RATE_LIMITED`.
+
+`RATE_LIMIT_STORE=memory` is the default and keeps counters in one process. Set `RATE_LIMIT_STORE=postgres` after applying migrations to share counters across API instances using the same PostgreSQL database. Client keys are stored as SHA-256 hashes.
+
 ## 3. Account Management
 
 | Method | Endpoint | Description | Authentication |
