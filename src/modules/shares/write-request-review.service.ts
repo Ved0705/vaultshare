@@ -171,7 +171,7 @@ export async function reviewWriteRequestService(
         }
 
         // Decrypt the proposed content using the request ID as its encryption context.
-        const proposedContent = decryptVaultContent(request.id, {
+        const proposedContent = await decryptVaultContent(request.id, {
             encryptedContent: request.encryptedContent,
             encryptedDek: request.encryptedDek,
             kekVersion: request.kekVersion,
@@ -181,7 +181,7 @@ export async function reviewWriteRequestService(
 
         // Generate a completely independent derived vault.
         const derivedVaultId = randomUUID();
-        const encrypted = encryptVaultContent(
+        const encrypted = await encryptVaultContent(
             derivedVaultId,
             proposedContent,
         );

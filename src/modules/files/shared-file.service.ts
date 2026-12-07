@@ -207,7 +207,7 @@ export async function downloadSharedFileService(
 
     const encryptedContent = await readEncryptedFile(file.storageKey);
 
-    const content = decryptFileContent(
+    const content = await decryptFileContent(
         vault.id,
         file.id,
         {

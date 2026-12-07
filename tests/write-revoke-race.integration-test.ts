@@ -39,7 +39,7 @@ async function runTrial(trial: number): Promise<void> {
             },
         ]);
 
-        const encrypted = encryptVaultContent(
+        const encrypted = await encryptVaultContent(
             requestId,
             "Proposed derived content for race test",
         );

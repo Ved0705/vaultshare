@@ -147,7 +147,7 @@ export async function createWriteRequestService(
         // Generate an independent encryption context for the proposal.
         const requestId = randomUUID();
 
-        const encrypted = encryptVaultContent(
+        const encrypted = await encryptVaultContent(
             requestId,
             input.proposedContent,
         );

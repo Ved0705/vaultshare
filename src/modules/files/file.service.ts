@@ -138,7 +138,7 @@ export async function uploadFileService(input: UploadFileInput) {
                 );
             }
 
-            const encrypted = encryptFileContent(
+            const encrypted = await encryptFileContent(
                 vault.id,
                 fileId,
                 input.file.buffer,
@@ -227,7 +227,7 @@ export async function downloadFileService(input: {
         result.file.storageKey,
     );
 
-    const content = decryptFileContent(
+    const content = await decryptFileContent(
         result.vault.id,
         result.file.id,
         {
