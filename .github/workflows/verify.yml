@@ -1,25 +1,14 @@
-name: Phase 11 verification
+name: Verification
 
 on:
   push:
     branches:
       - master
-      - phase-11-completion
-      - frontend/v1-dashboard
-      - frontend/product-replacement
-      - frontend/reader-workspace
-      - frontend/owner-approvals
   pull_request:
-    branches:
-      - master
-      - frontend/v1-dashboard
-      - frontend/product-replacement
-      - frontend/reader-workspace
-      - frontend/owner-approvals
   workflow_dispatch:
 
 jobs:
-  phase-11:
+  backend:
     runs-on: ubuntu-latest
     services:
       postgres:
