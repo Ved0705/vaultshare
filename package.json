@@ -34,8 +34,11 @@
     "notifications:test": "tsx tests/notification-outbox.integration-test.ts",
     "access-request-notifications:test": "tsx tests/access-request-notification.integration-test.ts",
     "access-request-list:test": "tsx tests/access-request-list.integration-test.ts",
+    "unique-violation:test": "tsx tests/unique-violation.integration-test.ts",
     "share-passphrase:test": "tsx tests/share-passphrase.integration-test.ts",
     "share-by-email:test": "tsx tests/share-by-email.integration-test.ts",
+    "renewal-requests:test": "tsx tests/renewal-request.integration-test.ts",
+    "notification-inbox:test": "tsx tests/notification-inbox.integration-test.ts",
     "audit-history:test": "tsx tests/audit-history.integration-test.ts"
   },
   "keywords": [],
