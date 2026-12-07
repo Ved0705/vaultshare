@@ -211,6 +211,35 @@ Both fields are optional; `additionalAccesses` defaults to 1. Extensions are own
 
 When a reader consumes the final permitted open, the share transitions to `expired`. That reader's already-open session can still access shared files until its post-open TTL or the vault's overall TTL expires; no further opens are allowed.
 
+### Renewal requests
+
+Readers can ask the owner for more opens and/or more post-open time instead of contacting them outside VaultShare.
+
+**Policy:** a reader can request renewal only while their access window is still open. This includes a share that ran out of opens but whose post-open window hasn't expired. Once the post-open window has expired, or the share is revoked, or the vault is no longer active, access is permanently over and requests are refused with `410 SHARE_PERMANENTLY_EXPIRED`.
+
+| Method | Endpoint | Who | Description |
+|---|---|---|---|
+| POST | `/api/v1/shares/:shareCode/renewal-requests` | Reader | Request more opens and/or time (requires the share passphrase) |
+| GET | `/api/v1/renewal-requests?limit=50&offset=0` | Reader | List the caller's own renewal requests |
+| PATCH | `/api/v1/renewal-requests/:requestId/cancel` | Reader | Cancel a pending request |
+| GET | `/api/v1/vaults/:id/renewal-requests` | Owner | List requests for a vault, with reader email and current share state |
+| PATCH | `/api/v1/vaults/:id/renewal-requests/:requestId/review` | Owner | Approve or reject |
+
+Create request body:
+
+```json
+{
+  "passphrase": "the-share-passphrase",
+  "additionalAccesses": 2,
+  "extendPostOpenBySeconds": 3600,
+  "message": "Optional note to the owner (max 500 characters)"
+}
+```
+
+At least one of `additionalAccesses` (1-1000) or `extendPostOpenBySeconds` must be requested. More time can only be requested after the first open, and only on shares that have a post-open TTL. The total number of opens can't exceed 1000. Only one pending request per share is allowed (`409 PENDING_RENEWAL_EXISTS`). Wrong passphrases return `401 INVALID_PASSPHRASE` and count toward the usual passphrase attempt limit.
+
+Review body: `{ "decision": "APPROVE" | "REJECT", "responseMessage": "optional" }`. Approval applies exactly the requested amounts using the same rules as *Extend share access*, and re-checks them at approval time. If the reader's window expired while the request was pending, approval fails with `410 SHARE_PERMANENTLY_EXPIRED`, the request stays pending, and the owner can only reject it. The owner is emailed when a request is created; the reader is emailed when it is reviewed.
+
 ## 8. Share Access
 
 Base path: `/api/v1/shares`

@@ -1612,3 +1612,12 @@ button:disabled {
 .danger-button:hover {
   background: #ebb4a9;
 }
+.renewal-panel {
+  margin-top: 16px;
+}
+.renewal-list-title {
+  font:
+    600 13px Manrope,
+    sans-serif;
+  margin: 4px 0 6px;
+}

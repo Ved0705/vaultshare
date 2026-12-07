@@ -14,7 +14,9 @@ export type NotificationEventType =
     | "ACCESS_REQUEST_CREATED"
     | "ACCESS_REQUEST_REVIEWED"
     | "WRITE_REQUEST_CREATED"
-    | "WRITE_REQUEST_REVIEWED";
+    | "WRITE_REQUEST_REVIEWED"
+    | "RENEWAL_REQUEST_CREATED"
+    | "RENEWAL_REQUEST_REVIEWED";
 
 const notificationTemplates: Record<NotificationEventType, { subject: string; text: string }> = {
     SHARE_CREATED: {
@@ -40,6 +42,14 @@ const notificationTemplates: Record<NotificationEventType, { subject: string; te
     WRITE_REQUEST_REVIEWED: {
         subject: "Your VaultShare write request was reviewed",
         text: "Your VaultShare write request has been reviewed. Sign in to VaultShare to see the result.",
+    },
+    RENEWAL_REQUEST_CREATED: {
+        subject: "A VaultShare renewal request needs review",
+        text: "A reader has asked for more access to one of your VaultShares. Sign in to VaultShare to review it.",
+    },
+    RENEWAL_REQUEST_REVIEWED: {
+        subject: "Your VaultShare renewal request was reviewed",
+        text: "Your VaultShare renewal request has been reviewed. Sign in to VaultShare to see the result.",
     },
 };
 
