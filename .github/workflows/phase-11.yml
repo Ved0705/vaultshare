@@ -122,6 +122,9 @@ jobs:
       - name: Access request notification integration
         run: npm run access-request-notifications:test
 
+      - name: Access request list integration
+        run: npm run access-request-list:test
+
       - name: WRITE approval and revocation race integration
         run: npm run write-race:test
 

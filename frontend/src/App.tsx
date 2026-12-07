@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, ArrowRight, Archive, Check, CircleHelp, Clock3, Folder, FolderPlus,
   KeyRound, LayoutDashboard, LoaderCircle, LockKeyhole, LogOut, MoreHorizontal,
-  Plus, Search, ShieldCheck, ShieldEllipsis, X, Eye, FileText, Upload, Download, Trash2, Share2, Save, Copy, BookOpen,
+  Plus, Search, ShieldCheck, ShieldEllipsis, X, Eye, FileText, Upload, Download, Trash2, Share2, Save, Copy, BookOpen, Pencil, Inbox,
 } from "lucide-react";
 import { api, type AuditEvent, type Folder as VaultFolder, type Vault } from "./api";
 import ShareManagement from "./ShareManagement";
@@ -112,6 +112,36 @@ export default function App() {
     finally { setBusyId(""); }
   }
 
+  async function handleRenameFolder(folder: VaultFolder) {
+    const input = window.prompt("Rename folder", folder.name);
+    if (input === null) return;
+    const name = input.trim();
+    if (!name || name === folder.name) return;
+    if (name.length > 100) { setError("Folder name must contain 1 to 100 characters."); return; }
+    setBusyId(folder.id);
+    setError("");
+    try {
+      await api.updateFolder(folder.id, { name });
+      setToast("Folder renamed.");
+      await loadData();
+    } catch (err) { setError(readableError(err)); }
+    finally { setBusyId(""); }
+  }
+
+  async function handleDeleteFolder(folder: VaultFolder) {
+    const count = vaults.filter((vault) => vault.folderId === folder.id).length;
+    const message = `Delete the folder "${folder.name}"? ${count === 0 ? "It is empty." : `Its ${count} vault${count === 1 ? "" : "s"} will move back to Unfiled.`} Vaults are not deleted and their access and expiry settings do not change.`;
+    if (!window.confirm(message)) return;
+    setBusyId(folder.id);
+    setError("");
+    try {
+      await api.deleteFolder(folder.id);
+      setToast("Folder deleted. Its vaults were kept and moved to Unfiled.");
+      await loadData();
+    } catch (err) { setError(readableError(err)); }
+    finally { setBusyId(""); }
+  }
+
   if (booting) return <div className="boot-screen"><div className="brand-mark"><LockKeyhole size={20} /></div><LoaderCircle className="spin" size={20} /></div>;
   if (!authenticated) return <AuthScreen onAuthenticated={() => setAuthenticated(true)} />;
 
@@ -162,7 +192,9 @@ export default function App() {
             {loading ? <div className="loading-state"><LoaderCircle className="spin" size={22} /> Loading your vaultsâ€¦</div> : filteredVaults.length === 0 ? <div className="empty-state"><div className="empty-art"><LockKeyhole size={25} /></div><h3>{query ? "No vaults found" : "Your first vault starts here"}</h3><p>{query ? "Try a different search term." : "Create a private space for a note, credential, or file you need to share securely."}</p>{!query && <button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17} /> Create your first vault</button>}</div> : <div className="vault-grid">{filteredVaults.map((vault) => <article className="vault-card" key={vault.id}><div className="vault-card-top"><div className="vault-file-icon"><KeyRound size={19} /></div><div className={`status-pill ${vault.status.toLowerCase()}`}><span />{vault.status.replaceAll("_", " ")}</div><div className="card-menu"><button className="icon-button" title="Vault actions" onClick={() => handleVaultAction(vault, "revoke")} disabled={busyId === vault.id}><MoreHorizontal size={18} /></button></div></div><h3>{vault.name}</h3><p className="vault-description">{vault.description || "Private encrypted content"}</p><div className="vault-meta"><span><Clock3 size={14} /> {ttlLabel(vault.overallTtlSeconds)}</span><span><Folder size={14} /> {folders.find((folder) => folder.id === vault.folderId)?.name || "Unfiled"}</span></div><div className="vault-card-footer"><span>Created {formatDate(vault.createdAt)}</span><div className="vault-card-actions"><button className="text-action" onClick={() => setSelectedVault(vault)}><Eye size={14} /> Open</button><button className="text-action" disabled={busyId === vault.id} onClick={() => handleVaultAction(vault, "delete")}>Destroy <ArrowRight size={14} /></button></div></div></article>)}</div>}
           </>}
 
-          {view === "reader" && <ReaderWorkspace />}\n\n          {view === "folders" && <><section className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> ORGANIZE YOUR SPACE</div><h1>Folders, <em>in order.</em></h1><p className="page-subtitle">Group your vaults without changing their access or expiry settings.</p></div><button className="primary-button" onClick={() => setShowFolder(true)}><Plus size={17} /> New folder</button></section><div className="folder-grid">{folders.map((folder) => <div className="folder-card" key={folder.id}><div className="folder-illustration"><Folder size={23} /></div><div><h3>{folder.name}</h3><p>{vaults.filter((vault) => vault.folderId === folder.id).length} vaults</p></div></div>)}</div>{folders.length === 0 && <div className="empty-state"><div className="empty-art"><Folder size={25} /></div><h3>No folders yet</h3><p>Create folders to keep your vaults organized.</p><button className="primary-button" onClick={() => setShowFolder(true)}><Plus size={17} /> Create a folder</button></div>}</>}
+          {view === "reader" && <ReaderWorkspace />}
+
+          {view === "folders" && <><section className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> ORGANIZE YOUR SPACE</div><h1>Folders, <em>in order.</em></h1><p className="page-subtitle">Group your vaults without changing their access or expiry settings.</p></div><button className="primary-button" onClick={() => setShowFolder(true)}><Plus size={17} /> New folder</button></section><div className="folder-grid">{folders.map((folder) => <div className="folder-card" key={folder.id}><div className="folder-illustration"><Folder size={23} /></div><div className="folder-copy"><h3>{folder.name}</h3><p>{vaults.filter((vault) => vault.folderId === folder.id).length} vaults</p></div><div className="folder-actions"><button className="icon-button" title="Rename folder" aria-label={`Rename folder ${folder.name}`} disabled={busyId === folder.id} onClick={() => void handleRenameFolder(folder)}><Pencil size={15} /></button><button className="icon-button" title="Delete folder" aria-label={`Delete folder ${folder.name}`} disabled={busyId === folder.id} onClick={() => void handleDeleteFolder(folder)}><Trash2 size={15} /></button></div></div>)}</div>{folders.length === 0 && <div className="empty-state"><div className="empty-art"><Folder size={25} /></div><h3>No folders yet</h3><p>Create folders to keep your vaults organized.</p><button className="primary-button" onClick={() => setShowFolder(true)}><Plus size={17} /> Create a folder</button></div>}</>}
 
           {view === "activity" && <><section className="page-heading"><div><div className="eyebrow"><span className="eyebrow-dot" /> ACCOUNT HISTORY</div><h1>A clear <em>paper trail.</em></h1><p className="page-subtitle">A personal view of recent activity in your VaultShare account.</p></div></section><div className="activity-panel">{events.length === 0 ? <div className="empty-state compact"><div className="empty-art"><Activity size={24} /></div><h3>No activity yet</h3><p>Your recent account events will appear here.</p></div> : events.map((event) => <div className="activity-row" key={event.id}><div className="activity-dot"><Activity size={15} /></div><div className="activity-main"><strong>{event.action.replaceAll("_", " ").toLowerCase()}</strong><span>{event.method} Â· {event.route}</span></div><span className={event.statusCode >= 400 ? "http-code failed" : "http-code"}>{event.statusCode}</span><time>{formatDate(event.createdAt)}</time></div>)}</div></>}
         </div>
@@ -190,6 +222,26 @@ function ReaderWorkspace() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [myRequests, setMyRequests] = useState<import("./api").MyAccessRequest[]>([]);
+  const [requestsLoading, setRequestsLoading] = useState(true);
+  const [cancellingId, setCancellingId] = useState("");
+
+  const loadMyRequests = useCallback(async () => {
+    setRequestsLoading(true);
+    try { const result = await api.listMyAccessRequests(); setMyRequests(result?.requests ?? []); }
+    catch (err) { setError(readableError(err)); }
+    finally { setRequestsLoading(false); }
+  }, []);
+
+  useEffect(() => { void loadMyRequests(); }, [loadMyRequests]);
+
+  async function cancelRequest(requestId: string) {
+    if (!window.confirm("Cancel this access request? The owner will no longer be able to approve it.")) return;
+    setCancellingId(requestId); setError(""); setNotice("");
+    try { await api.cancelAccessRequest(requestId); setNotice("Access request cancelled."); await loadMyRequests(); }
+    catch (err) { setError(readableError(err)); }
+    finally { setCancellingId(""); }
+  }
 
   async function open(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice(""); setFiles([]); setFilesLoaded(false); setOpened(null);
@@ -237,7 +289,7 @@ function ReaderWorkspace() {
   }
   async function requestAccess(event: React.FormEvent) {
     event.preventDefault(); setBusy(true); setError(""); setNotice("");
-    try { const result = await api.requestVaultAccess(accessVaultId.trim(), accessMessage.trim() || undefined); setNotice(`Access request submitted (${result.request.status}). The vault owner will be notified.`); setAccessVaultId(""); setAccessMessage(""); }
+    try { const result = await api.requestVaultAccess(accessVaultId.trim(), accessMessage.trim() || undefined); setNotice(`Access request submitted (${result.request.status}). The vault owner will be notified.`); setAccessVaultId(""); setAccessMessage(""); await loadMyRequests(); }
     catch (err) { setError(readableError(err)); }
     finally { setBusy(false); }
   }
@@ -258,6 +310,13 @@ function ReaderWorkspace() {
           <label>Message <span className="optional">OPTIONAL</span><textarea rows={2} maxLength={500} value={accessMessage} onChange={e => setAccessMessage(e.target.value)} placeholder="Tell the owner why you need access" /></label>
           <button className="secondary-button" disabled={busy || !accessVaultId.trim()}>Send access request</button>
         </form>
+        <div className="my-requests"><div className="reader-panel-title"><Inbox size={17}/><h2>My access requests</h2></div>
+          {requestsLoading ? <p className="muted-note">Loading your requests…</p> : myRequests.length === 0 ? <p className="muted-note">You have not requested access to any vaults.</p> : myRequests.map(request => <div className="my-request-row" key={request.id}>
+            <div className="my-request-main"><strong title={request.vaultId}>Vault {request.vaultId.slice(0, 8)}…</strong><span>Requested {formatDate(request.requestedAt)}{request.responseMessage ? ` · Owner: ${request.responseMessage}` : ""}</span></div>
+            <span className={`status-pill ${request.status === "PENDING" || request.status === "APPROVED" ? "active" : "revoked"}`}><span/>{request.status.toLowerCase()}</span>
+            {request.status === "PENDING" && <button className="secondary-button" disabled={cancellingId === request.id} onClick={() => void cancelRequest(request.id)}>{cancellingId === request.id ? "Cancelling…" : "Cancel"}</button>}
+          </div>)}
+        </div>
       </section>
     </div>
     {opened && <section className="reader-opened">
